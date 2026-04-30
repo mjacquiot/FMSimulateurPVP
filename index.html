@@ -740,6 +740,9 @@
                     <h2 class="text-xl font-black italic text-indigo-400 tracking-tighter">BENCHMARK OPTIMISEUR (J1)</h2>
                     <p class="text-[10px] text-slate-500 font-black uppercase tracking-widest mt-1">Trouve la répartition parfaite de vos 24 jets</p>
                     <p id="bench-status" class="text-[9px] font-bold text-indigo-300/50 uppercase tracking-[0.2em] mt-2 italic">En attente...</p>
+                    <div class="w-full h-1 bg-slate-800 rounded-full mt-2 overflow-hidden">
+                        <div id="bench-cycle-progress" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+                    </div>
                 </div>
                 <div class="flex gap-2 items-center">
                     <div class="input-group w-24">
@@ -778,10 +781,9 @@
                 <div class="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/20 ring-1 ring-indigo-500/20">
                     <div class="flex justify-between items-center mb-4">
                         <span class="text-[10px] font-black text-indigo-400 uppercase tracking-widest">🏆 Meilleur Build Trouvé</span>
-                        <span id="bench-best-sims" class="text-[10px] font-mono text-indigo-400">Win Rate (Simulé)</span>
+                        <span id="bench-best-sims" class="text-[10px] font-mono text-indigo-400">Précision : 2000 combats</span>
                     </div>
                     <div id="bench-best-stats" class="grid grid-cols-4 gap-2 mb-4">
-                        <!-- Stats injectées par JS -->
                         <div class="text-center py-4 col-span-4 text-slate-600 text-[10px] uppercase font-black tracking-widest">En attente du premier test...</div>
                     </div>
                     <div class="flex items-center gap-3">
@@ -790,6 +792,15 @@
                         </div>
                         <span id="bench-best-win" class="text-lg font-black text-green-400 w-20 text-right">0.0%</span>
                     </div>
+                </div>
+            </div>
+
+            <!-- Hall of Fame -->
+            <div class="mt-6 pt-6 border-t border-slate-800">
+                <h3 class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4">Top 5 des alternatives prometteuses</h3>
+                <div id="bench-hof" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                    <!-- Top 5 injecté ici -->
+                    <div class="text-[10px] text-slate-700 italic">En attente de builds...</div>
                 </div>
             </div>
         </div>
@@ -1140,7 +1151,7 @@
                         p2.nextAttackTime = t + (p2.tNorm + hit.doubleCount * p2.tExtraDouble);
                     }
                 }
-                if (p1.hp > 0) wins1++; else wins2++;
+                if (p1.hp > 0 && p2.hp <= 0) wins1++; else wins2++;
                 totalTime += t;
             }
             document.getElementById('mass-results').classList.remove('hidden');
@@ -1176,56 +1187,75 @@
             }
         }
 
+        let topBuilds = []; // Stocke les 5 meilleurs builds {rolls, winRate}
+        let benchCache = new Map(); // Mémoire : "rolls-string" -> {winRate, sims}
+
         async function runBenchmarkLoop() {
             let testedCount = 0;
-            let stagnationCount = 0;
-            const STAGNATION_LIMIT = 50; // Nombre de tests avant de repasser en mode aléatoire
+            let cycleCount = 0;
+            const DEEP_CLEAN_INTERVAL = 2000; 
+            benchCache.clear(); 
+            topBuilds = []; // Reset Top 5
             
-            // Initialisation
-            let currentRolls = [3, 3, 3, 3, 3, 3, 3, 3];
+            // INITIALISATION INTELLIGENTE (Smart Seed)
+            // Ordre : pvit (0), dc (1), dcc (2), ccc (3), block (4), ls (5), pdegat (6), php (7)
+            let currentRolls = [0, 3, 8, 8, 0, 2, 3, 0]; // Un build déjà équilibré pour démarrer fort
+            
             const statusEl = document.getElementById('bench-status');
+            const progressEl = document.getElementById('bench-cycle-progress');
             
             while (benchRunning) {
                 testedCount++;
+                cycleCount++;
                 document.getElementById('bench-count').innerText = `Builds testés : ${testedCount}`;
                 
-                let newRolls;
-                let isRefining = (benchBest && stagnationCount < STAGNATION_LIMIT);
+                let isDeepPhase = (topBuilds.length > 0 && cycleCount >= DEEP_CLEAN_INTERVAL);
+                let currentRolls;
+                let simsCount = isDeepPhase ? 2000 : 500;
 
-                if (isRefining) {
-                    // MODE AFFINEMENT : On part du meilleur et on fait un tout petit changement
-                    statusEl.innerText = "⚡ Affinement du meilleur build...";
-                    statusEl.style.color = "#818cf8";
-                    newRolls = mutateRolls([...benchBest.rolls], 1); // 1 seul changement
+                // Mise à jour de la barre de progression
+                let progress = (cycleCount / DEEP_CLEAN_INTERVAL) * 100;
+                progressEl.style.width = Math.min(100, progress) + '%';
+                progressEl.style.backgroundColor = isDeepPhase ? '#fbbf24' : '#6366f1';
+
+                if (isDeepPhase) {
+                    let targetIdx = (cycleCount - DEEP_CLEAN_INTERVAL) % topBuilds.length;
+                    let targetBuild = topBuilds[targetIdx];
+                    statusEl.innerText = `💎 POLISSAGE TOP ${targetIdx + 1} (${cycleCount - DEEP_CLEAN_INTERVAL + 1}/500)...`;
+                    statusEl.style.color = "#fbbf24";
+                    currentRolls = mutateRolls([...targetBuild.rolls], 1);
                 } else {
-                    // MODE EXPLORATION : On fait des changements massifs ou un build aléatoire
-                    statusEl.innerText = "🔍 Exploration de nouvelles zones...";
+                    statusEl.innerText = `🔍 EXPLORATION GLOBALE (${cycleCount}/${DEEP_CLEAN_INTERVAL})...`;
                     statusEl.style.color = "#94a3b8";
-                    if (stagnationCount === STAGNATION_LIMIT) {
-                        newRolls = generateRandomBuild(24);
+                    if (topBuilds.length > 0 && Math.random() < 0.7) {
+                        let base = topBuilds[Math.floor(Math.random() * topBuilds.length)];
+                        currentRolls = mutateRolls([...base.rolls], 3);
                     } else {
-                        newRolls = mutateRolls(currentRolls, 4); // Gros changements
+                        currentRolls = generateRandomBuild(24);
                     }
                 }
                 
-                // Simulation
-                const winRate = runBenchSims('p1', newRolls, 500);
-                
-                // Update UI Current
-                updateBenchStatsUI('bench-current-stats', newRolls, winRate, 'bench-current-win');
-                
-                if (!benchBest || winRate > benchBest.winRate) {
-                    benchBest = { rolls: [...newRolls], winRate: winRate };
-                    updateBenchStatsUI('bench-best-stats', benchBest.rolls, winRate, 'bench-best-win');
-                    document.getElementById('apply-bench-btn').classList.remove('hidden');
-                    currentRolls = [...newRolls];
-                    stagnationCount = 0; // Reset stagnation car on a trouvé mieux
+                // Vérification du Cache
+                let cacheKey = currentRolls.join(',');
+                let winRate;
+                let cached = benchCache.get(cacheKey);
+
+                if (cached && cached.sims >= simsCount) {
+                    // On a déjà un résultat aussi bon ou meilleur en précision
+                    winRate = cached.winRate;
                 } else {
-                    stagnationCount++;
-                    if (stagnationCount > STAGNATION_LIMIT * 2) stagnationCount = 0; // Reset pour boucler l'exploration
-                    
-                    // Parfois on suit quand même un build un peu moins bon pour sortir d'un trou
-                    if (!isRefining && Math.random() < 0.1) currentRolls = [...newRolls];
+                    // Simulation réelle
+                    winRate = runBenchSims('p1', currentRolls, simsCount);
+                    benchCache.set(cacheKey, { winRate: winRate, sims: simsCount });
+                }
+                
+                updateBenchStatsUI('bench-current-stats', currentRolls, winRate, 'bench-current-win');
+                
+                // Gestion du Top 5
+                updateTopBuilds(currentRolls, winRate);
+                
+                if (cycleCount >= DEEP_CLEAN_INTERVAL + 500) {
+                    cycleCount = 0; // On repart pour 2000 tests d'exploration
                 }
                 
                 await new Promise(r => setTimeout(r, 10));
@@ -1233,34 +1263,141 @@
             statusEl.innerText = "Benchmark arrêté.";
         }
 
+        function updateTopBuilds(rolls, winRate) {
+            // Ajouter si nouveau ou meilleur
+            topBuilds.push({ rolls: [...rolls], winRate: winRate });
+            // Trier par winRate décroissant
+            topBuilds.sort((a, b) => b.winRate - a.winRate);
+            // Garder les 5 meilleurs uniques (approximation par rolls.join)
+            let unique = [];
+            let seen = new Set();
+            for (let b of topBuilds) {
+                let key = b.rolls.join(',');
+                if (!seen.has(key)) {
+                    unique.push(b);
+                    seen.add(key);
+                }
+                if (unique.length >= 5) break;
+            }
+            topBuilds = unique;
+
+            // Update UI
+            if (topBuilds.length > 0) {
+                const best = topBuilds[0];
+                benchBest = best; // Pour la compatibilité avec applyBestBuild
+                updateBenchStatsUI('bench-best-stats', best.rolls, best.winRate, 'bench-best-win');
+                document.getElementById('apply-bench-btn').classList.remove('hidden');
+                
+                // Render Hall of Fame
+                const hofEl = document.getElementById('bench-hof');
+                hofEl.innerHTML = topBuilds.map((b, i) => `
+                    <div class="p-2 rounded-xl bg-slate-900/50 border border-slate-800 text-[10px]">
+                        <div class="flex justify-between font-black mb-1">
+                            <span class="text-slate-500">#${i+1}</span>
+                            <span class="text-indigo-400">${b.winRate.toFixed(1)}%</span>
+                        </div>
+                        <div class="text-[8px] text-slate-600 truncate">${b.rolls.join('·')}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
         function generateRandomBuild(totalPoints) {
             let rolls = [0, 0, 0, 0, 0, 0, 0, 0];
             let remaining = totalPoints;
+            const isCac = (modes.p1.range === 'cac');
+
+            // Règle 1 : Double Chance max 3
+            rolls[1] = Math.min(3, Math.floor(Math.random() * 4));
+            remaining -= rolls[1];
+
+            // Règle 2 : Spécialisation par Archétype
+            if (!isCac) {
+                // DISTANCE : On favorise le critique (80% de chance d'avoir du crit)
+                if (Math.random() < 0.8) {
+                    rolls[2] = 4 + Math.floor(Math.random() * 9); // 4-12
+                    rolls[3] = 4 + Math.floor(Math.random() * 9); // 4-12
+                    remaining -= (rolls[2] + rolls[3]);
+                }
+            } else {
+                // CAC : On alterne entre Critique et Full Tank/Dmg
+                let rand = Math.random();
+                if (rand < 0.5) {
+                    // Branche Critique
+                    rolls[2] = 4 + Math.floor(Math.random() * 9);
+                    rolls[3] = 4 + Math.floor(Math.random() * 9);
+                    remaining -= (rolls[2] + rolls[3]);
+                } else {
+                    // Branche "Brute" (0 Crit)
+                    rolls[2] = 0;
+                    rolls[3] = 0;
+                    // On pousse les dégâts totaux (index 6) pour compenser
+                    rolls[6] = 6 + Math.floor(Math.random() * 7); // 6-12
+                    remaining -= rolls[6];
+                }
+            }
+
+            // Règle 3 : On distribue le reste
             while (remaining > 0) {
                 let idx = Math.floor(Math.random() * 8);
-                if (rolls[idx] < 12) {
+                let max = (idx === 1) ? 3 : 12;
+                // Si on est en mode "Brute", on n'ajoute pas de crit ici non plus
+                if (isCac && rolls[2] === 0 && (idx === 2 || idx === 3)) continue;
+                
+                if (rolls[idx] < max) {
                     rolls[idx]++;
                     remaining--;
                 }
             }
+            // Si on a trop distribué (points négatifs), on retire au hasard
+            while (remaining < 0) {
+                let idx = Math.floor(Math.random() * 8);
+                if (rolls[idx] > 0) { rolls[idx]--; remaining++; }
+            }
+
             return rolls;
         }
 
         function mutateRolls(rolls, intensity = 1) {
             let newRolls = [...rolls];
             for (let i = 0; i < intensity; i++) {
-                // Enlever 1 point
+                // 1. On retire un point au hasard parmi ceux qui en ont
                 let fromCandidates = newRolls.map((v, i) => v > 0 ? i : -1).filter(i => i !== -1);
                 if (fromCandidates.length === 0) break;
                 let from = fromCandidates[Math.floor(Math.random() * fromCandidates.length)];
                 newRolls[from]--;
                 
-                // Ajouter 1 point
-                let toCandidates = newRolls.map((v, i) => v < 12 ? i : -1).filter(i => i !== -1);
+                // 2. On ajoute un point avec PONDÉRATION (Renforcement des points forts)
+                let toCandidates = newRolls.map((v, i) => {
+                    let max = (i === 1) ? 3 : 12;
+                    return v < max ? i : -1;
+                }).filter(i => i !== -1);
+                
                 if (toCandidates.length === 0) break;
-                let to = toCandidates[Math.floor(Math.random() * toCandidates.length)];
+
+                // Calcul des poids : plus une stat a déjà de points, plus on a de chances de la "pousser"
+                // On ajoute +1 au poids pour que même les stats à 0 gardent une petite chance
+                let weights = toCandidates.map(idx => 1 + newRolls[idx]);
+                let totalWeight = weights.reduce((a, b) => a + b, 0);
+                let random = Math.random() * totalWeight;
+                let sum = 0;
+                let to = toCandidates[0];
+                
+                for (let j = 0; j < toCandidates.length; j++) {
+                    sum += weights[j];
+                    if (random <= sum) {
+                        to = toCandidates[j];
+                        break;
+                    }
+                }
+                
                 newRolls[to]++;
             }
+
+            // 3. Règle de cohérence CC/DCC
+            if (newRolls[2] > 0 && newRolls[3] === 0) { newRolls[3] = 1; newRolls[2]--; }
+            else if (newRolls[3] > 0 && newRolls[2] === 0) { newRolls[2] = 1; newRolls[3]--; }
+
             return newRolls;
         }
 
@@ -1308,13 +1445,14 @@
                 p1.tExtraDouble = p1.doubleDelay / spd1;
 
                 let t = 0;
-                while (p1.hp > 0 && p2.hp > 0 && t < 120) {
+                while (p1.hp > 0 && p2.hp > 0 && t < 180) {
                     t += dt;
                     let dist = Math.abs(p2.pos - p1.pos);
                     if (dist > p1.range) p1.pos += g.moveSpeed * dt;
                     if (dist > p2.range) p2.pos -= g.moveSpeed * dt;
                     dist = Math.abs(p2.pos - p1.pos);
-
+                    
+                    // Spell logic
                     if (t >= g.spellStart && !p1.spellUsed) {
                         p1.hp += g.spellHp; p1.maxHp += g.spellHp; p1.spellUsed = true;
                         p2.hp += g.spellHp; p2.maxHp += g.spellHp; p2.spellUsed = true;
