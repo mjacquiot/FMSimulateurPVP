@@ -331,6 +331,8 @@
             </div>
         </header>
 
+
+
         <!-- Global Settings Collapsible -->
         <details class="glass-panel p-4 bg-slate-900/40">
             <summary>
@@ -370,7 +372,9 @@
                         <div class="h-px flex-grow bg-slate-800"></div>
                     </div>
                     
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <!-- Profil CAC -->
                         <div class="p-4 rounded-2xl bg-blue-500/5 border border-blue-500/10">
                             <h4 class="text-blue-400 text-[10px] font-black uppercase mb-4 flex items-center gap-2">
@@ -728,6 +732,67 @@
             </div>
 
         </div>
+
+        <!-- Section Benchmark (Joueur 1 uniquement) -->
+        <div id="benchmark-section" class="glass-panel p-6 mt-8 border-l-4 border-l-indigo-500">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                    <h2 class="text-xl font-black italic text-indigo-400 tracking-tighter">BENCHMARK OPTIMISEUR (J1)</h2>
+                    <p class="text-[10px] text-slate-500 font-black uppercase tracking-widest mt-1">Trouve la répartition parfaite de vos 24 jets</p>
+                    <p id="bench-status" class="text-[9px] font-bold text-indigo-300/50 uppercase tracking-[0.2em] mt-2 italic">En attente...</p>
+                </div>
+                <div class="flex gap-2 items-center">
+                    <div class="input-group w-24">
+                        <label class="label-text">Puissance Jets %</label>
+                        <input type="number" id="bench-roll-power" value="100" class="input-field persist" oninput="saveAndCalc()">
+                    </div>
+                    <button id="bench-btn" onclick="toggleBenchmark()" class="px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs uppercase transition-all shadow-lg shadow-indigo-500/20 flex items-center gap-2">
+                        <span id="bench-btn-icon" class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                        <span id="bench-btn-text">Lancer le Benchmark</span>
+                    </button>
+                    <button id="apply-bench-btn" onclick="applyBestBuild()" class="px-6 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-black text-xs uppercase transition-all hidden">
+                        Appliquer le Meilleur Build
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Build en cours -->
+                <div class="p-4 rounded-2xl bg-slate-900/50 border border-slate-800">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Test en cours</span>
+                        <span id="bench-count" class="text-[10px] font-mono text-indigo-400">Builds testés : 0</span>
+                    </div>
+                    <div id="bench-current-stats" class="grid grid-cols-4 gap-2 mb-4 opacity-50">
+                        <!-- Stats injectées par JS -->
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex-grow h-1 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="bench-current-win-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <span id="bench-current-win" class="text-xs font-black text-slate-300 w-12 text-right">0%</span>
+                    </div>
+                </div>
+
+                <!-- Meilleur Build -->
+                <div class="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/20 ring-1 ring-indigo-500/20">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-[10px] font-black text-indigo-400 uppercase tracking-widest">🏆 Meilleur Build Trouvé</span>
+                        <span id="bench-best-sims" class="text-[10px] font-mono text-indigo-400">Win Rate (Simulé)</span>
+                    </div>
+                    <div id="bench-best-stats" class="grid grid-cols-4 gap-2 mb-4">
+                        <!-- Stats injectées par JS -->
+                        <div class="text-center py-4 col-span-4 text-slate-600 text-[10px] uppercase font-black tracking-widest">En attente du premier test...</div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex-grow h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="bench-best-win-bar" class="h-full bg-green-500 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="bench-best-win" class="text-lg font-black text-green-400 w-20 text-right">0.0%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -829,8 +894,8 @@
             const t_norm = (s.windup + s.recovery) / spd + s.fixedInt;
             const t_extra_double = s.doubleDelay / spd;
 
-            // Probabilités de double coup
-            const p_double = s.dc; // ex: 1.5 = 100% de double et 50% de triple
+            // Probabilités de double coup (Bridé à 100%)
+            const p_double = Math.min(1.0, s.dc);
             const avg_hits = 1 + p_double;
             const t_avg = t_norm + (p_double * t_extra_double);
 
@@ -947,8 +1012,8 @@
             let isCrit = Math.random() < attacker.ccc;
             let dmgBase = isCrit ? d_cc_combat : d_base_combat;
             
-            let doubleCount = Math.floor(attacker.dc);
-            if (Math.random() < (attacker.dc % 1)) doubleCount++;
+            let dc_chance = Math.min(1.0, attacker.dc);
+            let doubleCount = (Math.random() < dc_chance) ? 1 : 0;
             
             let totalDmg = dmgBase * (1 + doubleCount);
             return { damage: totalDmg, isCrit: isCrit, doubleCount: doubleCount, isBlocked: false };
@@ -1085,6 +1150,234 @@
         }
 
         window.onload = loadSaved;
+        // --- BENCHMARK MODULE ---
+        let benchRunning = false;
+        let benchBest = null;
+        let benchStatsOrder = ['pvit', 'dc', 'dcc', 'ccc', 'block', 'ls', 'pdegat', 'php'];
+        let benchNames = { pvit: 'Vit', dc: 'Dbl', dcc: 'DCC', ccc: 'CC', block: 'Blc', ls: 'VdV', pdegat: 'Dgt', php: 'PV' };
+
+        function toggleBenchmark() {
+            benchRunning = !benchRunning;
+            const btn = document.getElementById('bench-btn');
+            const text = document.getElementById('bench-btn-text');
+            const icon = document.getElementById('bench-btn-icon');
+            
+            if (benchRunning) {
+                btn.classList.replace('bg-indigo-600', 'bg-red-600');
+                btn.classList.replace('hover:bg-indigo-500', 'hover:bg-red-500');
+                text.innerText = "Arrêter le Benchmark";
+                icon.classList.add('bg-white');
+                runBenchmarkLoop();
+            } else {
+                btn.classList.replace('bg-red-600', 'bg-indigo-600');
+                btn.classList.replace('hover:bg-red-500', 'hover:bg-indigo-500');
+                text.innerText = "Lancer le Benchmark";
+                icon.classList.remove('animate-pulse');
+            }
+        }
+
+        async function runBenchmarkLoop() {
+            let testedCount = 0;
+            let stagnationCount = 0;
+            const STAGNATION_LIMIT = 50; // Nombre de tests avant de repasser en mode aléatoire
+            
+            // Initialisation
+            let currentRolls = [3, 3, 3, 3, 3, 3, 3, 3];
+            const statusEl = document.getElementById('bench-status');
+            
+            while (benchRunning) {
+                testedCount++;
+                document.getElementById('bench-count').innerText = `Builds testés : ${testedCount}`;
+                
+                let newRolls;
+                let isRefining = (benchBest && stagnationCount < STAGNATION_LIMIT);
+
+                if (isRefining) {
+                    // MODE AFFINEMENT : On part du meilleur et on fait un tout petit changement
+                    statusEl.innerText = "⚡ Affinement du meilleur build...";
+                    statusEl.style.color = "#818cf8";
+                    newRolls = mutateRolls([...benchBest.rolls], 1); // 1 seul changement
+                } else {
+                    // MODE EXPLORATION : On fait des changements massifs ou un build aléatoire
+                    statusEl.innerText = "🔍 Exploration de nouvelles zones...";
+                    statusEl.style.color = "#94a3b8";
+                    if (stagnationCount === STAGNATION_LIMIT) {
+                        newRolls = generateRandomBuild(24);
+                    } else {
+                        newRolls = mutateRolls(currentRolls, 4); // Gros changements
+                    }
+                }
+                
+                // Simulation
+                const winRate = runBenchSims('p1', newRolls, 500);
+                
+                // Update UI Current
+                updateBenchStatsUI('bench-current-stats', newRolls, winRate, 'bench-current-win');
+                
+                if (!benchBest || winRate > benchBest.winRate) {
+                    benchBest = { rolls: [...newRolls], winRate: winRate };
+                    updateBenchStatsUI('bench-best-stats', benchBest.rolls, winRate, 'bench-best-win');
+                    document.getElementById('apply-bench-btn').classList.remove('hidden');
+                    currentRolls = [...newRolls];
+                    stagnationCount = 0; // Reset stagnation car on a trouvé mieux
+                } else {
+                    stagnationCount++;
+                    if (stagnationCount > STAGNATION_LIMIT * 2) stagnationCount = 0; // Reset pour boucler l'exploration
+                    
+                    // Parfois on suit quand même un build un peu moins bon pour sortir d'un trou
+                    if (!isRefining && Math.random() < 0.1) currentRolls = [...newRolls];
+                }
+                
+                await new Promise(r => setTimeout(r, 10));
+            }
+            statusEl.innerText = "Benchmark arrêté.";
+        }
+
+        function generateRandomBuild(totalPoints) {
+            let rolls = [0, 0, 0, 0, 0, 0, 0, 0];
+            let remaining = totalPoints;
+            while (remaining > 0) {
+                let idx = Math.floor(Math.random() * 8);
+                if (rolls[idx] < 12) {
+                    rolls[idx]++;
+                    remaining--;
+                }
+            }
+            return rolls;
+        }
+
+        function mutateRolls(rolls, intensity = 1) {
+            let newRolls = [...rolls];
+            for (let i = 0; i < intensity; i++) {
+                // Enlever 1 point
+                let fromCandidates = newRolls.map((v, i) => v > 0 ? i : -1).filter(i => i !== -1);
+                if (fromCandidates.length === 0) break;
+                let from = fromCandidates[Math.floor(Math.random() * fromCandidates.length)];
+                newRolls[from]--;
+                
+                // Ajouter 1 point
+                let toCandidates = newRolls.map((v, i) => v < 12 ? i : -1).filter(i => i !== -1);
+                if (toCandidates.length === 0) break;
+                let to = toCandidates[Math.floor(Math.random() * toCandidates.length)];
+                newRolls[to]++;
+            }
+            return newRolls;
+        }
+
+        function runBenchSims(prefix, rolls, count) {
+            const g = getGlobalSettings();
+            const opponent = getCombatEntity('p2', g);
+            
+            // Build temporary player stats from rolls (multiplied by roll power)
+            const p1Base = getPlayerStats('p1');
+            const powerMult = getNum('bench-roll-power') / 100;
+            const rollVals = {
+                ccc: 12 * powerMult, dcc: 100 * powerMult, block: 5 * powerMult, 
+                ls: 20 * powerMult, dc: 40 * powerMult, pvit: 40 * powerMult, php: 15 * powerMult,
+                pdegat: (modes.p1.range === 'cac' ? 50 : 15) * powerMult
+            };
+            
+            // Reset and apply rolls
+            const subjectStats = { ...p1Base };
+            benchStatsOrder.forEach((key, i) => {
+                subjectStats[key] = (rolls[i] * rollVals[key]) / 100;
+            });
+            
+            // Recalculate derived base stats if necessary
+            const rawBase = getNum('p1-base');
+            const rawHpBase = getNum('p1-hp');
+            subjectStats.baseDmg = rawBase * (1 + subjectStats.pdegat);
+            subjectStats.hpTotal = rawHpBase * (1 + subjectStats.php);
+
+            let wins = 0;
+            const dt = 0.05;
+            
+            for (let i = 0; i < count; i++) {
+                let p1 = { ...subjectStats };
+                let p2 = { ...opponent };
+                const maxHp1 = p1.hpTotal * g.hpMult;
+                const maxHp2 = p2.hpTotal * g.hpMult;
+                p1.hp = maxHp1; p1.maxHp = maxHp1;
+                p2.hp = maxHp2; p2.maxHp = maxHp2;
+                p1.pos = 0; p2.pos = g.arenaSize;
+                p1.nextAttackTime = 0; p2.nextAttackTime = 0;
+                p1.spellUsed = false; p2.spellUsed = false;
+                
+                const spd1 = 1 + p1.pvit;
+                p1.tNorm = (p1.windup + p1.recovery) / spd1 + p1.fixedInt;
+                p1.tExtraDouble = p1.doubleDelay / spd1;
+
+                let t = 0;
+                while (p1.hp > 0 && p2.hp > 0 && t < 120) {
+                    t += dt;
+                    let dist = Math.abs(p2.pos - p1.pos);
+                    if (dist > p1.range) p1.pos += g.moveSpeed * dt;
+                    if (dist > p2.range) p2.pos -= g.moveSpeed * dt;
+                    dist = Math.abs(p2.pos - p1.pos);
+
+                    if (t >= g.spellStart && !p1.spellUsed) {
+                        p1.hp += g.spellHp; p1.maxHp += g.spellHp; p1.spellUsed = true;
+                        p2.hp += g.spellHp; p2.maxHp += g.spellHp; p2.spellUsed = true;
+                    }
+
+                    if (t >= p1.nextAttackTime && dist <= p1.range) {
+                        const hit = calcHitDamageBench(p1, p2, t, g);
+                        p2.hp -= hit.damage;
+                        p1.hp = Math.min(p1.maxHp, p1.hp + (hit.damage * p1.ls));
+                        p1.nextAttackTime = t + (p1.tNorm + hit.doubleCount * p1.tExtraDouble);
+                    }
+                    if (p2.hp > 0 && t >= p2.nextAttackTime && dist <= p2.range) {
+                        const hit = calcHitDamageBench(p2, p1, t, g);
+                        p1.hp -= hit.damage;
+                        p2.hp = Math.min(p2.maxHp, p2.hp + (hit.damage * p2.ls));
+                        p2.nextAttackTime = t + (p2.tNorm + hit.doubleCount * p2.tExtraDouble);
+                    }
+                }
+                if (p1.hp > 0 && p2.hp <= 0) wins++;
+            }
+            return (wins / count) * 100;
+        }
+
+        function calcHitDamageBench(attacker, target, t, g) {
+            if (Math.random() < target.block) return { damage: 0, doubleCount: 0 };
+            const isSpell = t >= g.spellStart && t <= (g.spellStart + g.spellDur);
+            const d_base = attacker.baseDmg + (isSpell ? g.spellAtk : 0);
+            const d_cc = d_base * (1.2 + attacker.dcc);
+            let dc_chance = Math.min(1.0, attacker.dc);
+            let doubleCount = (Math.random() < dc_chance) ? 1 : 0;
+            let dmg = (Math.random() < attacker.ccc ? d_cc : d_base) * (1 + doubleCount);
+            return { damage: dmg, doubleCount: doubleCount };
+        }
+
+        function updateBenchStatsUI(containerId, rolls, winRate, winTextId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            benchStatsOrder.forEach((key, i) => {
+                const div = document.createElement('div');
+                div.className = 'flex flex-col items-center p-1 bg-slate-800/50 rounded-lg border border-slate-700/50';
+                div.innerHTML = `<span class="text-[8px] text-slate-500 font-bold uppercase">${benchNames[key]}</span>
+                                 <span class="text-xs font-mono font-black ${rolls[i] > 0 ? 'text-indigo-400' : 'text-slate-700'}">${rolls[i]}</span>`;
+                container.appendChild(div);
+            });
+            document.getElementById(winTextId).innerText = winRate.toFixed(1) + '%';
+            document.getElementById(winTextId + '-bar').style.width = winRate + '%';
+        }
+
+        function applyBestBuild() {
+            if (!benchBest) return;
+            const powerMult = getNum('bench-roll-power') / 100;
+            const rollVals = {
+                ccc: 12 * powerMult, dcc: 100 * powerMult, block: 5 * powerMult, 
+                ls: 20 * powerMult, dc: 40 * powerMult, pvit: 40 * powerMult, php: 15 * powerMult,
+                pdegat: (modes.p1.range === 'cac' ? 50 : 15) * powerMult
+            };
+            benchStatsOrder.forEach((key, i) => {
+                const input = document.getElementById('p1-' + key);
+                if (input) input.value = (benchBest.rolls[i] * rollVals[key]).toFixed(2);
+            });
+            saveAndCalc();
+            alert("Meilleur build appliqué !");
+        }
     </script>
 </body>
 
