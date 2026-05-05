@@ -188,16 +188,58 @@
 
         function updateUI(prefix, res) {
             document.getElementById(prefix + '-c-atk').innerText = res.atk_s.toFixed(4);
-            document.getElementById(prefix + '-c-dbase').innerText = res.d_base.toFixed(2);
-            document.getElementById(prefix + '-c-dcc').innerText = res.d_cc.toFixed(2);
-            document.getElementById(prefix + '-c-dtot').innerText = res.d_coup.toFixed(2);
-            document.getElementById(prefix + '-c-dps-b').innerText = res.dps_s_base.toFixed(2);
-            document.getElementById(prefix + '-c-dps-c').innerText = res.dps_s_cc.toFixed(2);
-            document.getElementById(prefix + '-c-dps-t').innerText = res.dps_total.toFixed(2);
-            document.getElementById(prefix + '-c-surv').innerText = res.survie.toFixed(2);
+            document.getElementById(prefix + '-c-dbase').innerText = formatNumber(res.d_base);
+            document.getElementById(prefix + '-c-dcc').innerText = formatNumber(res.d_cc);
+            document.getElementById(prefix + '-c-dtot').innerText = formatNumber(res.d_coup);
+            document.getElementById(prefix + '-c-dps-b').innerText = formatNumber(res.dps_s_base);
+            document.getElementById(prefix + '-c-dps-c').innerText = formatNumber(res.dps_s_cc);
+            document.getElementById(prefix + '-c-dps-t').innerText = formatNumber(res.dps_total);
+            document.getElementById(prefix + '-c-surv').innerText = formatNumber(res.survie);
+        }
+
+        function setCompoundNum(id, val) {
+            let el = document.getElementById(id);
+            let unitEl = document.getElementById(id + '-unit');
+            if (el && unitEl) {
+                let currentUnit = parseFloat(unitEl.value) || 1;
+                el.value = parseFloat((val / currentUnit).toFixed(2));
+            } else if (el) {
+                el.value = parseFloat(val.toFixed(2));
+            }
+        }
+
+        function syncFields() {
+            ['p1', 'p2'].forEach(prefix => {
+                const dmgMode = modes[prefix].dmg;
+                if (dmgMode === 'calc') {
+                    const base = getNum(prefix + '-base');
+                    const pdegat = getNum(prefix + '-pdegat') / 100;
+                    setCompoundNum(prefix + '-direct-dmg', base * (1 + pdegat));
+                } else if (dmgMode === 'direct') {
+                    const base = getNum(prefix + '-base');
+                    const targetDirect = getNum(prefix + '-direct-dmg');
+                    if (base > 0) {
+                        document.getElementById(prefix + '-pdegat').value = parseFloat(((targetDirect / base - 1) * 100).toFixed(2));
+                    }
+                }
+
+                const hpMode = modes[prefix].hp;
+                if (hpMode === 'calc') {
+                    const baseHp = getNum(prefix + '-hp');
+                    const php = getNum(prefix + '-php') / 100;
+                    setCompoundNum(prefix + '-direct-hp', baseHp * (1 + php));
+                } else if (hpMode === 'direct') {
+                    const baseHp = getNum(prefix + '-hp');
+                    const targetDirectHp = getNum(prefix + '-direct-hp');
+                    if (baseHp > 0) {
+                        document.getElementById(prefix + '-php').value = parseFloat(((targetDirectHp / baseHp - 1) * 100).toFixed(2));
+                    }
+                }
+            });
         }
 
         function saveAndCalc() {
+            syncFields();
             const data = { modes: modes };
             document.querySelectorAll('.persist').forEach(el => {
                 if (el.type === 'checkbox') data[el.id] = el.checked;
@@ -311,7 +353,12 @@ setTimeout(populateSkillSelects, 10);
 
 let visualInterval = null;
 
-        function formatNumber(n) { if(n>=1e6) return (n/1e6).toFixed(2)+'M'; if(n>=1e3) return (n/1e3).toFixed(1)+'K'; return Math.round(n); }
+        function formatNumber(n) { 
+            if(n>=1e9) return (n/1e9).toFixed(2)+'B'; 
+            if(n>=1e6) return (n/1e6).toFixed(2)+'M'; 
+            if(n>=1e3) return (n/1e3).toFixed(2)+'K'; 
+            return parseFloat(n.toFixed(2)); 
+        }
 
 function getCombatEntity(prefix, globalSettings) {
             const stats = getPlayerStats(prefix);
@@ -608,6 +655,22 @@ function getCombatEntity(prefix, globalSettings) {
         let benchRunning = false;
         let benchBest = null;
         
+        function getRollValues(powerMult, rangeType) {
+            return {
+                ccc: getNum('g-roll-ccc') * powerMult,
+                dcc: getNum('g-roll-dcc') * powerMult,
+                block: getNum('g-roll-block') * powerMult,
+                ls: getNum('g-roll-ls') * powerMult,
+                dc: getNum('g-roll-dc') * powerMult,
+                pvit: getNum('g-roll-pvit') * powerMult,
+                php: getNum('g-roll-php') * powerMult,
+                pdegat: (rangeType === 'cac' ? getNum('g-roll-pdegat-cac') : getNum('g-roll-pdegat-dist')) * powerMult,
+                sdmg: getNum('g-roll-sdmg') * powerMult,
+                scdr: getNum('g-roll-scdr') * powerMult,
+                regen: getNum('g-roll-regen') * powerMult
+            };
+        }
+
         let benchStatsOrder = ['pvit', 'dc', 'dcc', 'ccc', 'block', 'ls', 'pdegat', 'php', 'sdmg', 'scdr', 'regen'];
         let benchNames = { pvit: 'Vit', dc: 'Dbl', dcc: 'DCC', ccc: 'CC', block: 'Blc', ls: 'VdV', pdegat: 'Dgt', php: 'PV', sdmg: 'SDmg', scdr: 'SCD', regen: 'Reg' };
 
@@ -798,12 +861,7 @@ function getCombatEntity(prefix, globalSettings) {
 
             const p1Base = getPlayerStats('p1');
             const powerMult = getNum('bench-roll-power') / 100;
-            const rollVals = {
-                ccc: 12 * powerMult, dcc: 100 * powerMult, block: 5 * powerMult,
-                ls: 20 * powerMult, dc: 40 * powerMult, pvit: 40 * powerMult, php: 15 * powerMult,
-                pdegat: (modes.p1.range === 'cac' ? 50 : 15) * powerMult,
-                sdmg: 30 * powerMult, scdr: 5 * powerMult, regen: 6 * powerMult
-            };
+            const rollVals = getRollValues(powerMult, modes.p1.range);
 
             const subjectStats = { ...p1Base };
             benchStatsOrder.forEach((key, i) => {
@@ -924,11 +982,7 @@ function getCombatEntity(prefix, globalSettings) {
             // Build temporary player stats from rolls (multiplied by roll power)
             const p1Base = getPlayerStats('p1');
             const powerMult = getNum('bench-roll-power') / 100;
-            const rollVals = {
-                ccc: 12 * powerMult, dcc: 100 * powerMult, block: 5 * powerMult,
-                ls: 20 * powerMult, dc: 40 * powerMult, pvit: 40 * powerMult, php: 15 * powerMult,
-                pdegat: (modes.p1.range === 'cac' ? 50 : 15) * powerMult
-            };
+            const rollVals = getRollValues(powerMult, modes.p1.range);
 
             // Reset and apply rolls
             const subjectStats = { ...p1Base };
@@ -1079,12 +1133,7 @@ function getCombatEntity(prefix, globalSettings) {
         function applyBestBuild() {
             if (!benchBest) return;
             const powerMult = getNum('bench-roll-power') / 100;
-            const rollVals = {
-                ccc: 12 * powerMult, dcc: 100 * powerMult, block: 5 * powerMult,
-                ls: 20 * powerMult, dc: 40 * powerMult, pvit: 40 * powerMult, php: 15 * powerMult,
-                pdegat: (modes.p1.range === 'cac' ? 50 : 15) * powerMult,
-                sdmg: 30 * powerMult, scdr: 5 * powerMult, regen: 6 * powerMult
-            };
+            const rollVals = getRollValues(powerMult, modes.p1.range);
             benchStatsOrder.forEach((key, i) => {
                 const input = document.getElementById('p1-' + key);
                 if (input) input.value = (benchBest.rolls[i] * rollVals[key]).toFixed(2);
