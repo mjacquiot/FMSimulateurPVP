@@ -1,315 +1,315 @@
 // --- LOGIC & MATH ---
 
-        let modes = {
-            p1: { dmg: 'calc', hp: 'calc', range: 'cac' },
-            p2: { dmg: 'calc', hp: 'calc', range: 'dist' }
-        };
+let modes = {
+    p1: { dmg: 'calc', hp: 'calc', range: 'cac' },
+    p2: { dmg: 'calc', hp: 'calc', range: 'dist' }
+};
 
-        // Tier system
-        const SKILL_TIERS = {
-            1: ['arrows', 'meat', 'shout'],
-            2: ['berserk', 'cannonbarrage', 'shuriken'],
-            3: ['buff', 'rainofarrows', 'thorns'],
-            4: ['bomb', 'meteorite', 'morale'],
-            5: ['lightning', 'stampede', 'worm'],
-            6: ['drone', 'highermorale', 'straferun']
-        };
+// Tier system
+const SKILL_TIERS = {
+    1: ['arrows', 'meat', 'shout'],
+    2: ['berserk', 'cannonbarrage', 'shuriken'],
+    3: ['buff', 'rainofarrows', 'thorns'],
+    4: ['bomb', 'meteorite', 'morale'],
+    5: ['lightning', 'stampede', 'worm'],
+    6: ['drone', 'highermorale', 'straferun']
+};
 
-        function onTierChange(prefix) {
-            const tier = parseInt(document.getElementById(`${prefix}-tier`)?.value || '6');
-            const skills = SKILL_TIERS[tier] || SKILL_TIERS[6];
-            for (let i = 0; i < 3; i++) {
-                let sel = document.getElementById(`${prefix}-skill${i+1}-id`);
-                if (sel) sel.value = skills[i];
-            }
-            saveAndCalc();
-        }
+function onTierChange(prefix) {
+    const tier = parseInt(document.getElementById(`${prefix}-tier`)?.value || '6');
+    const skills = SKILL_TIERS[tier] || SKILL_TIERS[6];
+    for (let i = 0; i < 3; i++) {
+        let sel = document.getElementById(`${prefix}-skill${i + 1}-id`);
+        if (sel) sel.value = skills[i];
+    }
+    saveAndCalc();
+}
 
-        function getUseSkills() {
-            const el = document.getElementById('g-use-skills');
-            return el ? el.checked : true;
-        }
-        function getUseRegen() {
-            const el = document.getElementById('g-use-regen');
-            return el ? el.checked : true;
-        }
+function getUseSkills() {
+    const el = document.getElementById('g-use-skills');
+    return el ? el.checked : true;
+}
+function getUseRegen() {
+    const el = document.getElementById('g-use-regen');
+    return el ? el.checked : true;
+}
 
-        function setMode(player, type, mode) {
-            modes[player][type] = mode;
-            document.getElementById(`${player}-mode-${type}-calc`).classList.toggle('active', mode === 'calc');
-            document.getElementById(`${player}-mode-${type}-direct`).classList.toggle('active', mode === 'direct');
-            if (type === 'dmg') {
-                document.getElementById(`${player}-base`).disabled = (mode === 'direct');
-                document.getElementById(`${player}-pdegat`).disabled = (mode === 'direct');
-                document.getElementById(`${player}-direct-dmg`).disabled = (mode === 'calc');
-            } else {
-                document.getElementById(`${player}-hp`).disabled = (mode === 'direct');
-                document.getElementById(`${player}-php`).disabled = (mode === 'direct');
-                document.getElementById(`${player}-direct-hp`).disabled = (mode === 'calc');
-            }
-            saveAndCalc();
-        }
+function setMode(player, type, mode) {
+    modes[player][type] = mode;
+    document.getElementById(`${player}-mode-${type}-calc`).classList.toggle('active', mode === 'calc');
+    document.getElementById(`${player}-mode-${type}-direct`).classList.toggle('active', mode === 'direct');
+    if (type === 'dmg') {
+        document.getElementById(`${player}-base`).disabled = (mode === 'direct');
+        document.getElementById(`${player}-pdegat`).disabled = false; // Toujours actif
+        document.getElementById(`${player}-direct-dmg`).disabled = (mode === 'calc');
+    } else {
+        document.getElementById(`${player}-hp`).disabled = (mode === 'direct');
+        document.getElementById(`${player}-php`).disabled = false; // Toujours actif
+        document.getElementById(`${player}-direct-hp`).disabled = (mode === 'calc');
+    }
+    saveAndCalc();
+}
 
-        function setRange(player, type) {
-            modes[player].range = type;
-            document.getElementById(`${player}-range-cac`).classList.toggle('active', type === 'cac');
-            document.getElementById(`${player}-range-dist`).classList.toggle('active', type === 'dist');
-            saveAndCalc();
-        }
+function setRange(player, type) {
+    modes[player].range = type;
+    document.getElementById(`${player}-range-cac`).classList.toggle('active', type === 'cac');
+    document.getElementById(`${player}-range-dist`).classList.toggle('active', type === 'dist');
+    saveAndCalc();
+}
 
-        function getNum(id) { 
-            let val = parseFloat(document.getElementById(id)?.value) || 0;
-            let unitEl = document.getElementById(id + '-unit');
-            let unit = unitEl ? (parseFloat(unitEl.value) || 1) : 1;
-            return val * unit;
-        }
+function getNum(id) {
+    let val = parseFloat(document.getElementById(id)?.value) || 0;
+    let unitEl = document.getElementById(id + '-unit');
+    let unit = unitEl ? (parseFloat(unitEl.value) || 1) : 1;
+    return val * unit;
+}
 
-        function getPlayerStats(prefix) {
-            const player = prefix;
-            const global = getGlobalSettings();
-            const type = modes[player].range;
+function getPlayerStats(prefix) {
+    const player = prefix;
+    const global = getGlobalSettings();
+    const type = modes[player].range;
 
-            const stats = {
-                windup: type === 'cac' ? global.cacWindup : global.distWindup,
-                recovery: type === 'cac' ? global.cacRecovery : global.distRecovery,
-                fixedInt: type === 'cac' ? global.cacFixed : global.distFixed,
-                doubleDelay: type === 'cac' ? global.cacDouble : global.distDouble,
-                pvit: getNum(prefix + '-pvit') / 100,
-                ccc: getNum(prefix + '-ccc') / 100,
-                dcc: getNum(prefix + '-dcc') / 100,
-                block: getNum(prefix + '-block') / 100,
-                ls: getNum(prefix + '-ls') / 100,
-                dc: getNum(prefix + '-dc') / 100,
-                range: type === 'cac' ? global.rangeCac : global.rangeDist,
-                regen: getUseRegen() ? getNum(prefix + '-regen') / 100 : 0
-            };
+    const stats = {
+        windup: type === 'cac' ? global.cacWindup : global.distWindup,
+        recovery: type === 'cac' ? global.cacRecovery : global.distRecovery,
+        fixedInt: type === 'cac' ? global.cacFixed : global.distFixed,
+        doubleDelay: type === 'cac' ? global.cacDouble : global.distDouble,
+        pvit: getNum(prefix + '-pvit') / 100,
+        ccc: getNum(prefix + '-ccc') / 100,
+        dcc: getNum(prefix + '-dcc') / 100,
+        block: getNum(prefix + '-block') / 100,
+        ls: getNum(prefix + '-ls') / 100,
+        dc: getNum(prefix + '-dc') / 100,
+        range: type === 'cac' ? global.rangeCac : global.rangeDist,
+        regen: getUseRegen() ? getNum(prefix + '-regen') / 100 : 0
+    };
 
-            if (modes[player].dmg === 'calc') {
-                const base = getNum(prefix + '-base');
-                const pdegat = getNum(prefix + '-pdegat') / 100;
-                stats.baseDmg = base * (1 + pdegat);
-            } else {
-                stats.baseDmg = getNum(prefix + '-direct-dmg');
-            }
+    if (modes[player].dmg === 'calc') {
+        const base = getNum(prefix + '-base');
+        const pdegat = getNum(prefix + '-pdegat') / 100;
+        stats.baseDmg = base * (1 + pdegat);
+    } else {
+        stats.baseDmg = getNum(prefix + '-direct-dmg');
+    }
 
-            if (modes[player].hp === 'calc') {
-                const hpBase = getNum(prefix + '-hp');
-                const php = getNum(prefix + '-php') / 100;
-                stats.hpTotal = hpBase * (1 + php);
-            } else {
-                stats.hpTotal = getNum(prefix + '-direct-hp');
-            }
+    if (modes[player].hp === 'calc') {
+        const hpBase = getNum(prefix + '-hp');
+        const php = getNum(prefix + '-php') / 100;
+        stats.hpTotal = hpBase * (1 + php);
+    } else {
+        stats.hpTotal = getNum(prefix + '-direct-hp');
+    }
 
-            // Regen per second = hpTotal (before mult) * regen%
-            stats.regenPerSec = stats.hpTotal * stats.regen;
+    // Regen per second = hpTotal (before mult) * regen%
+    stats.regenPerSec = stats.hpTotal * stats.regen;
 
-            let ascLevel = parseInt(document.getElementById(`${prefix}-ascension`)?.value || '0');
-            let ascMult = ASCENSION_MULTS[ascLevel] || 1;
-            let sdmg = getNum(prefix + '-sdmg') / 100;
-            let scdr = getNum(prefix + '-scdr') / 100;
+    let ascLevel = parseInt(document.getElementById(`${prefix}-ascension`)?.value || '0');
+    let ascMult = ASCENSION_MULTS[ascLevel] || 1;
+    let sdmg = getNum(prefix + '-sdmg') / 100;
+    let scdr = getNum(prefix + '-scdr') / 100;
 
-            stats.ascLevel = ascLevel;
-            stats.ascMult = ascMult;
-            stats.sdmg = sdmg;
-            stats.scdr = scdr;
+    stats.ascLevel = ascLevel;
+    stats.ascMult = ascMult;
+    stats.sdmg = sdmg;
+    stats.scdr = scdr;
 
-            stats.skills = [];
-            if (getUseSkills()) {
-                for (let i = 1; i <= 3; i++) {
-                    let skillId = document.getElementById(`${prefix}-skill${i}-id`)?.value || 'none';
-                    if (skillId !== 'none' && SKILLS_DB[skillId]) {
-                        let base = SKILLS_DB[skillId];
-                        let isDot = base.dur > 0 && base.dmg > 0;
-                        stats.skills.push({
-                            id: skillId,
-                            name: base.name,
-                            cd: base.cd * (1 - scdr),
-                            dur: base.dur,
-                            dmg: base.dmg * ascMult * (1 + sdmg),
-                            hp: base.hp * ascMult,
-                            isDot: isDot,
-                            nextCastTime: 3, // 3s initial delay
-                            activeBuffEnd: 0,
-                            dotEnd: 0,
-                            lastDotTick: 0
-                        });
-                    }
-                }
-            }
-
-            return stats;
-        }
-
-        function getGlobalSettings() {
-            return {
-                arenaSize: getNum('g-arena-size'),
-                moveSpeed: getNum('g-move-speed'),
-                hpMult: getNum('g-hp-mult'),
-                cacWindup: getNum('g-cac-windup'),
-                cacRecovery: getNum('g-cac-recovery'),
-                cacFixed: getNum('g-cac-fixed'),
-                cacDouble: getNum('g-cac-double'),
-                distWindup: getNum('g-dist-windup'),
-                distRecovery: getNum('g-dist-recovery'),
-                distFixed: getNum('g-dist-fixed'),
-                distDouble: getNum('g-dist-double'),
-                rangeCac: getNum('g-range-cac'),
-                rangeDist: getNum('g-range-dist'),
-                spellStart: getNum('g-spell-start'),
-                spellDur: getNum('g-spell-dur'),
-                spellAtk: getNum('g-spell-atk'),
-                spellHp: getNum('g-spell-hp')
-            };
-        }
-
-        function computeTheoretics(s) {
-            const spd = 1 + s.pvit;
-            const t_norm = (s.windup + s.recovery) / spd + s.fixedInt;
-            const t_extra_double = s.doubleDelay / spd;
-
-            // Probabilités de double coup (Bridé à 100%)
-            const p_double = Math.min(1.0, s.dc);
-            const avg_hits = 1 + p_double;
-            const t_avg = t_norm + (p_double * t_extra_double);
-
-            const atk_s = avg_hits / t_avg;
-            const d_base = s.baseDmg;
-            const d_cc = d_base * (1.2 + s.dcc);
-            const d_coup_solo = d_base * (1 - s.ccc) + d_cc * s.ccc;
-            const block_mult = 1 - s.block;
-
-            const dps_s_base = d_base * atk_s * block_mult * (1 - s.ccc);
-            const dps_s_cc = d_cc * atk_s * block_mult * s.ccc;
-            const dps_total = dps_s_base + dps_s_cc;
-            const survie = dps_total * s.ls;
-
-            return { atk_s, d_base, d_cc, d_coup: d_coup_solo * avg_hits, dps_s_base, dps_s_cc, dps_total, survie };
-        }
-
-        function updateUI(prefix, res) {
-            document.getElementById(prefix + '-c-atk').innerText = res.atk_s.toFixed(4);
-            document.getElementById(prefix + '-c-dbase').innerText = formatNumber(res.d_base);
-            document.getElementById(prefix + '-c-dcc').innerText = formatNumber(res.d_cc);
-            document.getElementById(prefix + '-c-dtot').innerText = formatNumber(res.d_coup);
-            document.getElementById(prefix + '-c-dps-b').innerText = formatNumber(res.dps_s_base);
-            document.getElementById(prefix + '-c-dps-c').innerText = formatNumber(res.dps_s_cc);
-            document.getElementById(prefix + '-c-dps-t').innerText = formatNumber(res.dps_total);
-            document.getElementById(prefix + '-c-surv').innerText = formatNumber(res.survie);
-        }
-
-        function setCompoundNum(id, val) {
-            let el = document.getElementById(id);
-            let unitEl = document.getElementById(id + '-unit');
-            if (el && unitEl) {
-                let currentUnit = parseFloat(unitEl.value) || 1;
-                el.value = parseFloat((val / currentUnit).toFixed(2));
-            } else if (el) {
-                el.value = parseFloat(val.toFixed(2));
+    stats.skills = [];
+    if (getUseSkills()) {
+        for (let i = 1; i <= 3; i++) {
+            let skillId = document.getElementById(`${prefix}-skill${i}-id`)?.value || 'none';
+            if (skillId !== 'none' && SKILLS_DB[skillId]) {
+                let base = SKILLS_DB[skillId];
+                let isDot = base.dur > 0 && base.dmg > 0;
+                stats.skills.push({
+                    id: skillId,
+                    name: base.name,
+                    cd: base.cd * (1 - scdr),
+                    dur: base.dur,
+                    dmg: base.dmg * ascMult * (1 + sdmg),
+                    hp: base.hp * ascMult,
+                    isDot: isDot,
+                    nextCastTime: 3, // 3s initial delay
+                    activeBuffEnd: 0,
+                    dotEnd: 0,
+                    lastDotTick: 0
+                });
             }
         }
+    }
 
-        function syncFields() {
-            ['p1', 'p2'].forEach(prefix => {
-                const dmgMode = modes[prefix].dmg;
-                if (dmgMode === 'calc') {
-                    const base = getNum(prefix + '-base');
-                    const pdegat = getNum(prefix + '-pdegat') / 100;
-                    setCompoundNum(prefix + '-direct-dmg', base * (1 + pdegat));
-                } else if (dmgMode === 'direct') {
-                    const base = getNum(prefix + '-base');
-                    const targetDirect = getNum(prefix + '-direct-dmg');
-                    if (base > 0) {
-                        document.getElementById(prefix + '-pdegat').value = parseFloat(((targetDirect / base - 1) * 100).toFixed(2));
-                    }
-                }
+    return stats;
+}
 
-                const hpMode = modes[prefix].hp;
-                if (hpMode === 'calc') {
-                    const baseHp = getNum(prefix + '-hp');
-                    const php = getNum(prefix + '-php') / 100;
-                    setCompoundNum(prefix + '-direct-hp', baseHp * (1 + php));
-                } else if (hpMode === 'direct') {
-                    const baseHp = getNum(prefix + '-hp');
-                    const targetDirectHp = getNum(prefix + '-direct-hp');
-                    if (baseHp > 0) {
-                        document.getElementById(prefix + '-php').value = parseFloat(((targetDirectHp / baseHp - 1) * 100).toFixed(2));
-                    }
-                }
-            });
-        }
+function getGlobalSettings() {
+    return {
+        arenaSize: getNum('g-arena-size'),
+        moveSpeed: getNum('g-move-speed'),
+        hpMult: getNum('g-hp-mult'),
+        cacWindup: getNum('g-cac-windup'),
+        cacRecovery: getNum('g-cac-recovery'),
+        cacFixed: getNum('g-cac-fixed'),
+        cacDouble: getNum('g-cac-double'),
+        distWindup: getNum('g-dist-windup'),
+        distRecovery: getNum('g-dist-recovery'),
+        distFixed: getNum('g-dist-fixed'),
+        distDouble: getNum('g-dist-double'),
+        rangeCac: getNum('g-range-cac'),
+        rangeDist: getNum('g-range-dist'),
+        spellStart: getNum('g-spell-start'),
+        spellDur: getNum('g-spell-dur'),
+        spellAtk: getNum('g-spell-atk'),
+        spellHp: getNum('g-spell-hp')
+    };
+}
 
-        function saveAndCalc() {
-            syncFields();
-            const data = { modes: modes };
-            document.querySelectorAll('.persist').forEach(el => {
-                if (el.type === 'checkbox') data[el.id] = el.checked;
-                else data[el.id] = el.value;
-            });
-            localStorage.setItem('forge_master_v4', JSON.stringify(data));
-            const p1 = getPlayerStats('p1');
-            const p2 = getPlayerStats('p2');
-            updateUI('p1', computeTheoretics(p1));
-            updateUI('p2', computeTheoretics(p2));
-        }
+function computeTheoretics(s) {
+    const spd = 1 + s.pvit;
+    const t_norm = (s.windup + s.recovery) / spd + s.fixedInt;
+    const t_extra_double = s.doubleDelay / spd;
 
-        function loadSaved() {
-            const raw = localStorage.getItem('forge_master_v4');
-            if (raw) {
-                const data = JSON.parse(raw);
-                applyConfig(data);
-            } else {
-                // Init tiers on first load
-                onTierChange('p1');
-                onTierChange('p2');
-                saveAndCalc();
+    // Probabilités de double coup (Bridé à 100%)
+    const p_double = Math.min(1.0, s.dc);
+    const avg_hits = 1 + p_double;
+    const t_avg = t_norm + (p_double * t_extra_double);
+
+    const atk_s = avg_hits / t_avg;
+    const d_base = s.baseDmg;
+    const d_cc = d_base * (1.2 + s.dcc);
+    const d_coup_solo = d_base * (1 - s.ccc) + d_cc * s.ccc;
+    const block_mult = 1 - s.block;
+
+    const dps_s_base = d_base * atk_s * block_mult * (1 - s.ccc);
+    const dps_s_cc = d_cc * atk_s * block_mult * s.ccc;
+    const dps_total = dps_s_base + dps_s_cc;
+    const survie = dps_total * s.ls;
+
+    return { atk_s, d_base, d_cc, d_coup: d_coup_solo * avg_hits, dps_s_base, dps_s_cc, dps_total, survie };
+}
+
+function updateUI(prefix, res) {
+    document.getElementById(prefix + '-c-atk').innerText = res.atk_s.toFixed(4);
+    document.getElementById(prefix + '-c-dbase').innerText = formatNumber(res.d_base);
+    document.getElementById(prefix + '-c-dcc').innerText = formatNumber(res.d_cc);
+    document.getElementById(prefix + '-c-dtot').innerText = formatNumber(res.d_coup);
+    document.getElementById(prefix + '-c-dps-b').innerText = formatNumber(res.dps_s_base);
+    document.getElementById(prefix + '-c-dps-c').innerText = formatNumber(res.dps_s_cc);
+    document.getElementById(prefix + '-c-dps-t').innerText = formatNumber(res.dps_total);
+    document.getElementById(prefix + '-c-surv').innerText = formatNumber(res.survie);
+}
+
+function setCompoundNum(id, val) {
+    let el = document.getElementById(id);
+    let unitEl = document.getElementById(id + '-unit');
+    if (el && unitEl) {
+        let currentUnit = parseFloat(unitEl.value) || 1;
+        el.value = parseFloat((val / currentUnit).toFixed(2));
+    } else if (el) {
+        el.value = parseFloat(val.toFixed(2));
+    }
+}
+
+function syncFields() {
+    ['p1', 'p2'].forEach(prefix => {
+        const dmgMode = modes[prefix].dmg;
+        if (dmgMode === 'calc') {
+            const base = getNum(prefix + '-base');
+            const pdegat = getNum(prefix + '-pdegat') / 100;
+            setCompoundNum(prefix + '-direct-dmg', base * (1 + pdegat));
+        } else if (dmgMode === 'direct') {
+            const targetDirect = getNum(prefix + '-direct-dmg');
+            const pdegat = getNum(prefix + '-pdegat') / 100;
+            if (pdegat !== -1) {
+                setCompoundNum(prefix + '-base', targetDirect / (1 + pdegat));
             }
         }
 
-        function applyConfig(data) {
-            if (data.modes) modes = data.modes;
-            Object.keys(data).forEach(id => {
-                const el = document.getElementById(id);
-                if (el && id !== 'modes') {
-                    if (el.type === 'checkbox') el.checked = data[id];
-                    else el.value = data[id];
-                }
-            });
-            ['p1', 'p2'].forEach(p => {
-                setMode(p, 'dmg', modes[p].dmg);
-                setMode(p, 'hp', modes[p].hp);
-                setRange(p, modes[p].range);
-            });
-            saveAndCalc();
+        const hpMode = modes[prefix].hp;
+        if (hpMode === 'calc') {
+            const baseHp = getNum(prefix + '-hp');
+            const php = getNum(prefix + '-php') / 100;
+            setCompoundNum(prefix + '-direct-hp', baseHp * (1 + php));
+        } else if (hpMode === 'direct') {
+            const targetDirectHp = getNum(prefix + '-direct-hp');
+            const php = getNum(prefix + '-php') / 100;
+            if (php !== -1) {
+                setCompoundNum(prefix + '-hp', targetDirectHp / (1 + php));
+            }
         }
+    });
+}
 
-        function exportConfig() {
-            const data = { modes: modes };
-            document.querySelectorAll('.persist').forEach(el => data[el.id] = el.value);
-            const blob = new Blob([JSON.stringify(data, null, 4)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `forge_master_config_${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+function saveAndCalc() {
+    syncFields();
+    const data = { modes: modes };
+    document.querySelectorAll('.persist').forEach(el => {
+        if (el.type === 'checkbox') data[el.id] = el.checked;
+        else data[el.id] = el.value;
+    });
+    localStorage.setItem('forge_master_v4', JSON.stringify(data));
+    const p1 = getPlayerStats('p1');
+    const p2 = getPlayerStats('p2');
+    updateUI('p1', computeTheoretics(p1));
+    updateUI('p2', computeTheoretics(p2));
+}
+
+function loadSaved() {
+    const raw = localStorage.getItem('forge_master_v4');
+    if (raw) {
+        const data = JSON.parse(raw);
+        applyConfig(data);
+    } else {
+        // Init tiers on first load
+        onTierChange('p1');
+        onTierChange('p2');
+        saveAndCalc();
+    }
+}
+
+function applyConfig(data) {
+    if (data.modes) modes = data.modes;
+    Object.keys(data).forEach(id => {
+        const el = document.getElementById(id);
+        if (el && id !== 'modes') {
+            if (el.type === 'checkbox') el.checked = data[id];
+            else el.value = data[id];
         }
+    });
+    ['p1', 'p2'].forEach(p => {
+        setMode(p, 'dmg', modes[p].dmg);
+        setMode(p, 'hp', modes[p].hp);
+        setRange(p, modes[p].range);
+    });
+    saveAndCalc();
+}
 
-        function importConfig(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    applyConfig(data);
-                    alert("Configuration importée !");
-                } catch (err) { alert("Erreur d'import."); }
-            };
-            reader.readAsText(file);
-        }
+function exportConfig() {
+    const data = { modes: modes };
+    document.querySelectorAll('.persist').forEach(el => data[el.id] = el.value);
+    const blob = new Blob([JSON.stringify(data, null, 4)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `forge_master_config_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
 
-        // --- SIMULATION ENGINE ---
-        
+function importConfig(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const data = JSON.parse(e.target.result);
+            applyConfig(data);
+            alert("Configuration importée !");
+        } catch (err) { alert("Erreur d'import."); }
+    };
+    reader.readAsText(file);
+}
+
+// --- SIMULATION ENGINE ---
+
 const SKILLS_DB = {
     'none': { name: 'Aucune', dmg: 0, hp: 0, cd: 999, dur: 0 },
     'arrows': { name: 'Arrows', dmg: 315, hp: 0, cd: 7, dur: 0 },
@@ -341,9 +341,9 @@ function populateSkillSelects() {
         optionsHTML += `<option value="${key}">${SKILLS_DB[key].name}</option>`;
     }
     ['p1', 'p2'].forEach(p => {
-        for(let i=1; i<=3; i++) {
+        for (let i = 1; i <= 3; i++) {
             let el = document.getElementById(`${p}-skill${i}-id`);
-            if(el) el.innerHTML = optionsHTML;
+            if (el) el.innerHTML = optionsHTML;
         }
         // Initialize tier skills
         onTierChange(p);
@@ -353,795 +353,1032 @@ setTimeout(populateSkillSelects, 10);
 
 let visualInterval = null;
 
-        function formatNumber(n) { 
-            if(n>=1e9) return (n/1e9).toFixed(2)+'B'; 
-            if(n>=1e6) return (n/1e6).toFixed(2)+'M'; 
-            if(n>=1e3) return (n/1e3).toFixed(2)+'K'; 
-            return parseFloat(n.toFixed(2)); 
-        }
+function formatNumber(n) {
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(2) + 'K';
+    return parseFloat(n.toFixed(2));
+}
 
 function getCombatEntity(prefix, globalSettings) {
-            const stats = getPlayerStats(prefix);
-            const maxHp = stats.hpTotal * globalSettings.hpMult;
-            const spd = 1 + stats.pvit;
-            return {
-                ...stats,
-                hp: maxHp,
-                maxHp: maxHp,
-                pos: 0,
-                nextAttackTime: 0,
-                spellUsed: false,
-                lastRegenTick: 0,
-                tNorm: (stats.windup + stats.recovery) / spd + stats.fixedInt,
-                tExtraDouble: stats.doubleDelay / spd
-            };
+    const stats = getPlayerStats(prefix);
+    const maxHp = stats.hpTotal * globalSettings.hpMult;
+    const spd = 1 + stats.pvit;
+    return {
+        ...stats,
+        hp: maxHp,
+        maxHp: maxHp,
+        pos: 0,
+        nextAttackTime: 0,
+        spellUsed: false,
+        lastRegenTick: 0,
+        tNorm: (stats.windup + stats.recovery) / spd + stats.fixedInt,
+        tExtraDouble: stats.doubleDelay / spd
+    };
+}
+
+function calcHitDamage(attacker, target, t, globalSettings) {
+    if (Math.random() < target.block) return { damage: 0, isCrit: false, doubleCount: 0, isBlocked: true };
+    const isSpellActive = t >= globalSettings.spellStart && t <= (globalSettings.spellStart + globalSettings.spellDur);
+    const flatAtkBonus = isSpellActive ? globalSettings.spellAtk : 0;
+    const d_base_combat = attacker.baseDmg + flatAtkBonus;
+    const d_cc_combat = d_base_combat * (1.2 + attacker.dcc);
+    let isCrit = Math.random() < attacker.ccc;
+    let dmgBase = isCrit ? d_cc_combat : d_base_combat;
+
+    let dc_chance = Math.min(1.0, attacker.dc);
+    let doubleCount = (Math.random() < dc_chance) ? 1 : 0;
+
+    let totalDmg = dmgBase * (1 + doubleCount);
+    return { damage: totalDmg, isCrit: isCrit, doubleCount: doubleCount, isBlocked: false };
+}
+
+function showVisualDamage(targetEl, hit, isP1) {
+    const popup = document.createElement('div');
+    popup.className = 'dmg-popup';
+    if (hit.isBlocked) { popup.style.color = '#94a3b8'; popup.innerText = 'BLOCKED'; }
+    else {
+        popup.style.color = hit.isCrit ? '#fbbf24' : '#fff';
+        let txt = '';
+        if (hit.doubleCount > 0) txt += (hit.doubleCount + 1) + 'x ';
+        if (hit.isCrit) txt += 'CRIT! ';
+        txt += Math.round(hit.damage);
+        popup.innerText = txt;
+    }
+    const offsetX = (Math.random() - 0.5) * 30;
+    popup.style.left = `calc(${targetEl.style.left} + ${offsetX}px)`;
+    popup.style.bottom = '50px';
+    document.getElementById('arena').appendChild(popup);
+    setTimeout(() => popup.remove(), 800);
+}
+
+function triggerAttackAnim(elId) {
+    const el = document.getElementById(elId);
+    const animClass = elId === 'p1-sprite' ? 'attack-anim-1' : 'attack-anim-2';
+    el.classList.remove(animClass);
+    void el.offsetWidth;
+    el.classList.add(animClass);
+}
+
+function runVisualCombat() {
+    if (visualInterval) clearInterval(visualInterval);
+    const g = getGlobalSettings();
+    let p1 = getCombatEntity('p1', g);
+    let p2 = getCombatEntity('p2', g);
+    p1.pos = 0; p2.pos = g.arenaSize;
+    let t = 0; const dt = 0.05;
+    const p1Sprite = document.getElementById('p1-sprite');
+    const p2Sprite = document.getElementById('p2-sprite');
+    document.querySelectorAll('.dmg-popup').forEach(e => e.remove());
+
+    visualInterval = setInterval(() => {
+        t += dt;
+        let dist = Math.abs(p2.pos - p1.pos);
+        if (dist > p1.range) p1.pos += g.moveSpeed * dt;
+        if (dist > p2.range) p2.pos -= g.moveSpeed * dt;
+        p1.pos = Math.max(0, Math.min(p1.pos, g.arenaSize));
+        p2.pos = Math.max(0, Math.min(p2.pos, g.arenaSize));
+        dist = Math.abs(p2.pos - p1.pos);
+
+        const isSpellActive = t >= g.spellStart && t <= (g.spellStart + g.spellDur);
+        if (t >= g.spellStart && !p1.spellUsed) {
+            p1.maxHp += g.spellHp; p1.hp += g.spellHp; p1.spellUsed = true;
+            p2.maxHp += g.spellHp; p2.hp += g.spellHp; p2.spellUsed = true;
         }
-
-        function calcHitDamage(attacker, target, t, globalSettings) {
-            if (Math.random() < target.block) return { damage: 0, isCrit: false, doubleCount: 0, isBlocked: true };
-            const isSpellActive = t >= globalSettings.spellStart && t <= (globalSettings.spellStart + globalSettings.spellDur);
-            const flatAtkBonus = isSpellActive ? globalSettings.spellAtk : 0;
-            const d_base_combat = attacker.baseDmg + flatAtkBonus;
-            const d_cc_combat = d_base_combat * (1.2 + attacker.dcc);
-            let isCrit = Math.random() < attacker.ccc;
-            let dmgBase = isCrit ? d_cc_combat : d_base_combat;
-
-            let dc_chance = Math.min(1.0, attacker.dc);
-            let doubleCount = (Math.random() < dc_chance) ? 1 : 0;
-
-            let totalDmg = dmgBase * (1 + doubleCount);
-            return { damage: totalDmg, isCrit: isCrit, doubleCount: doubleCount, isBlocked: false };
-        }
-
-        function showVisualDamage(targetEl, hit, isP1) {
-            const popup = document.createElement('div');
-            popup.className = 'dmg-popup';
-            if (hit.isBlocked) { popup.style.color = '#94a3b8'; popup.innerText = 'BLOCKED'; }
-            else {
-                popup.style.color = hit.isCrit ? '#fbbf24' : '#fff';
-                let txt = '';
-                if (hit.doubleCount > 0) txt += (hit.doubleCount + 1) + 'x ';
-                if (hit.isCrit) txt += 'CRIT! ';
-                txt += Math.round(hit.damage);
-                popup.innerText = txt;
-            }
-            const offsetX = (Math.random() - 0.5) * 30;
-            popup.style.left = `calc(${targetEl.style.left} + ${offsetX}px)`;
-            popup.style.bottom = '50px';
-            document.getElementById('arena').appendChild(popup);
-            setTimeout(() => popup.remove(), 800);
-        }
-
-        function triggerAttackAnim(elId) {
-            const el = document.getElementById(elId);
-            const animClass = elId === 'p1-sprite' ? 'attack-anim-1' : 'attack-anim-2';
-            el.classList.remove(animClass);
-            void el.offsetWidth;
-            el.classList.add(animClass);
-        }
-
-        function runVisualCombat() {
-            if (visualInterval) clearInterval(visualInterval);
-            const g = getGlobalSettings();
-            let p1 = getCombatEntity('p1', g);
-            let p2 = getCombatEntity('p2', g);
-            p1.pos = 0; p2.pos = g.arenaSize;
-            let t = 0; const dt = 0.05;
-            const p1Sprite = document.getElementById('p1-sprite');
-            const p2Sprite = document.getElementById('p2-sprite');
-            document.querySelectorAll('.dmg-popup').forEach(e => e.remove());
-
-            visualInterval = setInterval(() => {
-                t += dt;
-                let dist = Math.abs(p2.pos - p1.pos);
-                if (dist > p1.range) p1.pos += g.moveSpeed * dt;
-                if (dist > p2.range) p2.pos -= g.moveSpeed * dt;
-                p1.pos = Math.max(0, Math.min(p1.pos, g.arenaSize));
-                p2.pos = Math.max(0, Math.min(p2.pos, g.arenaSize));
-                dist = Math.abs(p2.pos - p1.pos);
-
-                const isSpellActive = t >= g.spellStart && t <= (g.spellStart + g.spellDur);
-                if (t >= g.spellStart && !p1.spellUsed) {
-                    p1.maxHp += g.spellHp; p1.hp += g.spellHp; p1.spellUsed = true;
-                    p2.maxHp += g.spellHp; p2.hp += g.spellHp; p2.spellUsed = true;
-                }
-                if (isSpellActive) { p1Sprite.classList.add('buffed'); p2Sprite.classList.add('buffed'); }
-                else { p1Sprite.classList.remove('buffed'); p2Sprite.classList.remove('buffed'); }
-
-                
-                // --- REGEN LOGIC ---
-                [p1, p2].forEach(entity => {
-                    if (entity.regenPerSec > 0 && entity.hp > 0) {
-                        let nextTick = entity.lastRegenTick + 1;
-                        if (t >= nextTick) {
-                            entity.hp = Math.min(entity.maxHp, entity.hp + entity.regenPerSec);
-                            entity.lastRegenTick = nextTick;
-                        }
-                    }
-                });
-
-                // --- SKILLS LOGIC ---
-                [p1, p2].forEach(attacker => {
-                    let defender = (attacker === p1) ? p2 : p1;
-                    let defSprite = (attacker === p1) ? p2Sprite : p1Sprite;
-                    let atkSprite = (attacker === p1) ? p1Sprite : p2Sprite;
-                    
-                    // Remove expired buffs
-                    attacker.skills.forEach(skill => {
-                        if (skill.activeBuffEnd > 0 && t >= skill.activeBuffEnd) {
-                            attacker.hp -= skill.hp;
-                            attacker.maxHp -= skill.hp;
-                            skill.activeBuffEnd = 0;
-                        }
-                    });
-
-                    // DoT tick processing (Drone-like: dmg each second during dur)
-                    attacker.skills.forEach(skill => {
-                        if (skill.isDot && skill.dotEnd > 0 && t < skill.dotEnd && defender.hp > 0) {
-                            let nextDotTick = skill.lastDotTick + 1;
-                            if (t >= nextDotTick) {
-                                let tickDmg = skill.dmg / skill.dur;
-                                defender.hp -= tickDmg;
-                                skill.lastDotTick = nextDotTick;
-                                const popup = document.createElement('div');
-                                popup.className = 'dmg-popup-skill';
-                                popup.innerText = `[${skill.name}] ` + formatNumber(tickDmg);
-                                const offsetX = (Math.random() - 0.5) * 60;
-                                popup.style.left = `calc(${defSprite.style.left} + ${offsetX}px)`;
-                                popup.style.bottom = '80px';
-                                document.getElementById('arena').appendChild(popup);
-                                setTimeout(() => popup.remove(), 1000);
-                            }
-                        }
-                    });
-
-                    // Cast skills
-                    attacker.skills.forEach(skill => {
-                        if (t >= skill.nextCastTime && attacker.hp > 0) {
-                            skill.nextCastTime = t + skill.cd;
-                            
-                            if (skill.isDot && skill.dmg > 0 && defender.hp > 0) {
-                                // DoT skill: start ticking damage each second
-                                skill.dotEnd = t + skill.dur;
-                                skill.lastDotTick = t; // first tick at cast time
-                                let tickDmg = skill.dmg / skill.dur;
-                                defender.hp -= tickDmg; // immediate first tick
-                                const popup = document.createElement('div');
-                                popup.className = 'dmg-popup-skill';
-                                popup.innerText = `[${skill.name}] START ` + formatNumber(tickDmg);
-                                const offsetX = (Math.random() - 0.5) * 60;
-                                popup.style.left = `calc(${defSprite.style.left} + ${offsetX}px)`;
-                                popup.style.bottom = '80px';
-                                document.getElementById('arena').appendChild(popup);
-                                setTimeout(() => popup.remove(), 1000);
-                            } else if (!skill.isDot && skill.dmg > 0 && defender.hp > 0) {
-                                // Instant damage skill
-                                defender.hp -= skill.dmg;
-                                const popup = document.createElement('div');
-                                popup.className = 'dmg-popup-skill';
-                                popup.innerText = `[${skill.name}] ` + formatNumber(skill.dmg);
-                                const offsetX = (Math.random() - 0.5) * 60;
-                                popup.style.left = `calc(${defSprite.style.left} + ${offsetX}px)`;
-                                popup.style.bottom = '80px';
-                                document.getElementById('arena').appendChild(popup);
-                                setTimeout(() => popup.remove(), 1000);
-                            }
-                            
-                            if (skill.hp > 0) {
-                                attacker.maxHp += skill.hp;
-                                attacker.hp += skill.hp;
-                                skill.activeBuffEnd = t + skill.dur;
-                            }
-                        }
-                    });
-                });
-
-                if (t >= p1.nextAttackTime && dist <= p1.range && p2.hp > 0) {
-                    const hit = calcHitDamage(p1, p2, t, g);
-                    p2.hp -= hit.damage; p1.hp = Math.min(p1.maxHp, p1.hp + (hit.damage * p1.ls));
-
-                    // Durée basée sur le nombre de coups réellement tirés
-                    const actionDuration = p1.tNorm + (hit.doubleCount * p1.tExtraDouble);
-
-                    p1.nextAttackTime = t + actionDuration;
-                    triggerAttackAnim('p1-sprite'); showVisualDamage(p2Sprite, hit, false);
-                }
-                if (t >= p2.nextAttackTime && dist <= p2.range && p1.hp > 0) {
-                    const hit = calcHitDamage(p2, p1, t, g);
-                    p1.hp -= hit.damage; p2.hp = Math.min(p2.maxHp, p2.hp + (hit.damage * p2.ls));
-
-                    const actionDuration = p2.tNorm + (hit.doubleCount * p2.tExtraDouble);
-
-                    p2.nextAttackTime = t + actionDuration;
-                    triggerAttackAnim('p2-sprite'); showVisualDamage(p1Sprite, hit, true);
-                }
-
-                p1Sprite.style.left = `calc(${(p1.pos / g.arenaSize) * 100}% - 20px)`;
-                p2Sprite.style.left = `calc(${(p2.pos / g.arenaSize) * 100}% - 20px)`;
-                const p1HpPct = Math.max(0, (p1.hp / p1.maxHp) * 100);
-                const p2HpPct = Math.max(0, (p2.hp / p2.maxHp) * 100);
-                document.getElementById('p1-hp-bar').style.width = p1HpPct + '%';
-                document.getElementById('p2-hp-bar').style.width = p2HpPct + '%';
-                document.getElementById('p1-hp-txt').innerText = Math.round(p1HpPct) + '%';
-                document.getElementById('p2-hp-txt').innerText = Math.round(p2HpPct) + '%';
-                document.getElementById('combat-time').innerText = t.toFixed(1) + 's';
-
-                if (p1.hp <= 0 || p2.hp <= 0 || t > 180) {
-                    clearInterval(visualInterval);
-                    document.getElementById('combat-time').innerText = (p1.hp > 0 ? "J1 GAGNE" : "J2 GAGNE") + " (" + t.toFixed(1) + "s)";
-                }
-            }, dt * 1000);
-        }
-
-        function runMassCombat() {
-            const g = getGlobalSettings();
-            let wins1 = 0, wins2 = 0, totalTime = 0;
-            const simulations = 1000; const dt = 0.05;
-            for (let i = 0; i < simulations; i++) {
-                let p1 = getCombatEntity('p1', g);
-                let p2 = getCombatEntity('p2', g);
-                p1.skills = p1.skills.map(s => ({...s}));
-                p2.skills = p2.skills.map(s => ({...s}));
-                p1.pos = 0; p2.pos = g.arenaSize;
-                let t = 0;
-                while (p1.hp > 0 && p2.hp > 0 && t < 180) {
-                    t += dt;
-                    let dist = Math.abs(p2.pos - p1.pos);
-                    if (dist > p1.range) p1.pos += g.moveSpeed * dt;
-                    if (dist > p2.range) p2.pos -= g.moveSpeed * dt;
-                    dist = Math.abs(p2.pos - p1.pos);
-                    if (t >= g.spellStart && !p1.spellUsed) { p1.maxHp += g.spellHp; p1.hp += g.spellHp; p1.spellUsed = true; p2.maxHp += g.spellHp; p2.hp += g.spellHp; p2.spellUsed = true; }
-                    
-                    // Regen
-                    [p1, p2].forEach(entity => {
-                        if (entity.regenPerSec > 0 && entity.hp > 0) {
-                            let nextTick = entity.lastRegenTick + 1;
-                            if (t >= nextTick) { entity.hp = Math.min(entity.maxHp, entity.hp + entity.regenPerSec); entity.lastRegenTick = nextTick; }
-                        }
-                    });
-
-                    [p1, p2].forEach(attacker => {
-                        let defender = (attacker === p1) ? p2 : p1;
-                        attacker.skills.forEach(skill => {
-                            if (skill.activeBuffEnd > 0 && t >= skill.activeBuffEnd) {
-                                attacker.hp -= skill.hp; attacker.maxHp -= skill.hp; skill.activeBuffEnd = 0;
-                            }
-                        });
-                        // DoT ticks
-                        attacker.skills.forEach(skill => {
-                            if (skill.isDot && skill.dotEnd > 0 && t < skill.dotEnd && defender.hp > 0) {
-                                let nextDotTick = skill.lastDotTick + 1;
-                                if (t >= nextDotTick) { defender.hp -= (skill.dmg / skill.dur); skill.lastDotTick = nextDotTick; }
-                            }
-                        });
-                        // Cast
-                        attacker.skills.forEach(skill => {
-                            if (t >= skill.nextCastTime && attacker.hp > 0) {
-                                skill.nextCastTime = t + skill.cd;
-                                if (skill.isDot && skill.dmg > 0 && defender.hp > 0) {
-                                    skill.dotEnd = t + skill.dur; skill.lastDotTick = t; defender.hp -= (skill.dmg / skill.dur);
-                                } else if (!skill.isDot && skill.dmg > 0 && defender.hp > 0) {
-                                    defender.hp -= skill.dmg;
-                                }
-                                if (skill.hp > 0) { attacker.maxHp += skill.hp; attacker.hp += skill.hp; skill.activeBuffEnd = t + skill.dur; }
-                            }
-                        });
-                    });
-
-                    if (t >= p1.nextAttackTime && dist <= p1.range) {
-                        const hit = calcHitDamage(p1, p2, t, g);
-                        p2.hp -= hit.damage;
-                        p1.hp = Math.min(p1.maxHp, p1.hp + (hit.damage * p1.ls));
-                        p1.nextAttackTime = t + (p1.tNorm + hit.doubleCount * p1.tExtraDouble);
-                    }
-                    if (p2.hp > 0 && t >= p2.nextAttackTime && dist <= p2.range) {
-                        const hit = calcHitDamage(p2, p1, t, g);
-                        p1.hp -= hit.damage;
-                        p2.hp = Math.min(p2.maxHp, p2.hp + (hit.damage * p2.ls));
-                        p2.nextAttackTime = t + (p2.tNorm + hit.doubleCount * p2.tExtraDouble);
-                    }
-                }
-                if (p1.hp > 0 && p2.hp <= 0) wins1++; else wins2++;
-                totalTime += t;
-            }
-            document.getElementById('mass-results').classList.remove('hidden');
-            document.getElementById('res-win-1').innerText = (wins1 / simulations * 100).toFixed(1) + '%';
-            document.getElementById('res-win-2').innerText = (wins2 / simulations * 100).toFixed(1) + '%';
-            document.getElementById('res-time').innerText = (totalTime / simulations).toFixed(1) + 's';
-        }
-
-        window.onload = loadSaved;
-        // --- BENCHMARK MODULE ---
-        let benchRunning = false;
-        let benchBest = null;
-        
-        function getRollValues(powerMult, rangeType) {
-            return {
-                ccc: getNum('g-roll-ccc') * powerMult,
-                dcc: getNum('g-roll-dcc') * powerMult,
-                block: getNum('g-roll-block') * powerMult,
-                ls: getNum('g-roll-ls') * powerMult,
-                dc: getNum('g-roll-dc') * powerMult,
-                pvit: getNum('g-roll-pvit') * powerMult,
-                php: getNum('g-roll-php') * powerMult,
-                pdegat: (rangeType === 'cac' ? getNum('g-roll-pdegat-cac') : getNum('g-roll-pdegat-dist')) * powerMult,
-                sdmg: getNum('g-roll-sdmg') * powerMult,
-                scdr: getNum('g-roll-scdr') * powerMult,
-                regen: getNum('g-roll-regen') * powerMult
-            };
-        }
-
-        let benchStatsOrder = ['pvit', 'dc', 'dcc', 'ccc', 'block', 'ls', 'pdegat', 'php', 'sdmg', 'scdr', 'regen'];
-        let benchNames = { pvit: 'Vit', dc: 'Dbl', dcc: 'DCC', ccc: 'CC', block: 'Blc', ls: 'VdV', pdegat: 'Dgt', php: 'PV', sdmg: 'SDmg', scdr: 'SCD', regen: 'Reg' };
+        if (isSpellActive) { p1Sprite.classList.add('buffed'); p2Sprite.classList.add('buffed'); }
+        else { p1Sprite.classList.remove('buffed'); p2Sprite.classList.remove('buffed'); }
 
 
-        function toggleBenchmark() {
-            benchRunning = !benchRunning;
-            const btn = document.getElementById('bench-btn');
-            const text = document.getElementById('bench-btn-text');
-            const icon = document.getElementById('bench-btn-icon');
-
-            if (benchRunning) {
-                btn.classList.replace('bg-indigo-600', 'bg-red-600');
-                btn.classList.replace('hover:bg-indigo-500', 'hover:bg-red-500');
-                text.innerText = "Arrêter le Benchmark";
-                icon.classList.add('bg-white');
-                runBenchmarkLoop();
-            } else {
-                btn.classList.replace('bg-red-600', 'bg-indigo-600');
-                btn.classList.replace('hover:bg-red-500', 'hover:bg-indigo-500');
-                text.innerText = "Lancer le Benchmark";
-                icon.classList.remove('animate-pulse');
-            }
-        }
-
-        let topBuilds = []; // Stocke les 5 meilleurs builds {rolls, winRate}
-        let benchCache = new Map(); // Mémoire : "rolls-string" -> {winRate, sims}
-
-        async function runBenchmarkLoop() {
-            let testedCount = 0;
-            let cycleCount = 0;
-            const DEEP_CLEAN_INTERVAL = 2000;
-            benchCache.clear();
-            topBuilds = []; // Reset Top 5
-
-            let p1Tier = parseInt(document.getElementById('p1-tier')?.value || '6');
-            let tierSkills = SKILL_TIERS[p1Tier] || SKILL_TIERS[6];
-            let currentBuild = { rolls: [0, 3, 8, 8, 0, 2, 3, 0, 0, 0, 0], skills: [...tierSkills] };
-
-            const statusEl = document.getElementById('bench-status');
-            const progressEl = document.getElementById('bench-cycle-progress');
-
-            while (benchRunning) {
-                testedCount++;
-                cycleCount++;
-                document.getElementById('bench-count').innerText = `Builds testés : ${testedCount}`;
-
-                let isDeepPhase = (topBuilds.length > 0 && cycleCount >= DEEP_CLEAN_INTERVAL);
-                let simsCount = isDeepPhase ? 2000 : 500;
-
-                let progress = (cycleCount / DEEP_CLEAN_INTERVAL) * 100;
-                progressEl.style.width = Math.min(100, progress) + '%';
-                progressEl.style.backgroundColor = isDeepPhase ? '#fbbf24' : '#6366f1';
-
-                if (isDeepPhase) {
-                    let targetIdx = (cycleCount - DEEP_CLEAN_INTERVAL) % topBuilds.length;
-                    let targetBuild = topBuilds[targetIdx];
-                    statusEl.innerText = `💎 POLISSAGE TOP ${targetIdx + 1} (${cycleCount - DEEP_CLEAN_INTERVAL + 1}/500)...`;
-                    statusEl.style.color = "#fbbf24";
-                    currentBuild = mutateRolls(targetBuild, 1);
-                } else {
-                    statusEl.innerText = `🔍 EXPLORATION GLOBALE (${cycleCount}/${DEEP_CLEAN_INTERVAL})...`;
-                    statusEl.style.color = "#94a3b8";
-                    if (topBuilds.length > 0 && Math.random() < 0.7) {
-                        let base = topBuilds[Math.floor(Math.random() * topBuilds.length)];
-                        currentBuild = mutateRolls(base, 2);
-                    } else {
-                        currentBuild = generateRandomBuild(24);
-                    }
-                }
-
-                let cacheKey = currentBuild.rolls.join(',') + '|' + currentBuild.skills.join(',');
-                let winRate;
-                let cached = benchCache.get(cacheKey);
-
-                if (cached && cached.sims >= simsCount) {
-                    winRate = cached.winRate;
-                } else {
-                    winRate = runBenchSims('p1', currentBuild, simsCount);
-                    benchCache.set(cacheKey, { winRate: winRate, sims: simsCount });
-                }
-
-                updateBenchStatsUI('bench-current-stats', currentBuild, winRate, 'bench-current-win');
-                updateTopBuilds(currentBuild, winRate);
-
-                if (cycleCount >= DEEP_CLEAN_INTERVAL + 500) { cycleCount = 0; }
-                await new Promise(r => setTimeout(r, 10));
-            }
-
-            statusEl.innerText = "Benchmark arrêté.";
-        }
-
-        
-        
-        function generateRandomBuild(totalPoints) {
-            let numStats = 11;
-            let rolls = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-            let remaining = totalPoints;
-            const isCac = (modes.p1.range === 'cac');
-
-            rolls[1] = Math.min(3, Math.floor(Math.random() * 4));
-            remaining -= rolls[1];
-
-            if (!isCac) {
-                if (Math.random() < 0.8) {
-                    rolls[2] = 4 + Math.floor(Math.random() * 9);
-                    rolls[3] = 4 + Math.floor(Math.random() * 9);
-                    remaining -= (rolls[2] + rolls[3]);
-                }
-            } else {
-                let rand = Math.random();
-                if (rand < 0.5) {
-                    rolls[2] = 4 + Math.floor(Math.random() * 9);
-                    rolls[3] = 4 + Math.floor(Math.random() * 9);
-                    remaining -= (rolls[2] + rolls[3]);
-                } else {
-                    rolls[2] = 0;
-                    rolls[3] = 0;
-                    rolls[6] = 6 + Math.floor(Math.random() * 7);
-                    remaining -= rolls[6];
+        // --- REGEN LOGIC ---
+        [p1, p2].forEach(entity => {
+            if (entity.regenPerSec > 0 && entity.hp > 0) {
+                let nextTick = entity.lastRegenTick + 1;
+                if (t >= nextTick) {
+                    entity.hp = Math.min(entity.maxHp, entity.hp + entity.regenPerSec);
+                    entity.lastRegenTick = nextTick;
                 }
             }
+        });
 
-            while (remaining > 0) {
-                let idx = Math.floor(Math.random() * numStats);
-                let max = (idx === 1) ? 3 : 12;
-                if (isCac && rolls[2] === 0 && (idx === 2 || idx === 3)) continue;
-                if (rolls[idx] < max) {
-                    rolls[idx]++;
-                    remaining--;
+        // --- SKILLS LOGIC ---
+        [p1, p2].forEach(attacker => {
+            let defender = (attacker === p1) ? p2 : p1;
+            let defSprite = (attacker === p1) ? p2Sprite : p1Sprite;
+            let atkSprite = (attacker === p1) ? p1Sprite : p2Sprite;
+
+            // Remove expired buffs
+            attacker.skills.forEach(skill => {
+                if (skill.activeBuffEnd > 0 && t >= skill.activeBuffEnd) {
+                    attacker.hp -= skill.hp;
+                    attacker.maxHp -= skill.hp;
+                    skill.activeBuffEnd = 0;
                 }
-            }
-            while (remaining < 0) {
-                let idx = Math.floor(Math.random() * numStats);
-                if (rolls[idx] > 0) { rolls[idx]--; remaining++; }
-            }
-
-            let p1Tier = parseInt(document.getElementById('p1-tier')?.value || '6');
-            let tierSkills = SKILL_TIERS[p1Tier] || SKILL_TIERS[6];
-
-            return { rolls: rolls, skills: [...tierSkills] };
-        }
-
-
-
-        function mutateRolls(build, intensity = 1) {
-            let newRolls = [...build.rolls];
-            let newSkills = [...build.skills];
-            let numStats = 11;
-            
-            for (let i = 0; i < intensity; i++) {
-                let fromCandidates = newRolls.map((v, idx) => (v > 0 && idx < numStats) ? idx : -1).filter(idx => idx !== -1);
-                if (fromCandidates.length > 0) {
-                    let from = fromCandidates[Math.floor(Math.random() * fromCandidates.length)];
-                    newRolls[from]--;
-                }
-
-                let toCandidates = newRolls.map((v, idx) => {
-                    if (idx >= numStats) return -1;
-                    let max = (idx === 1) ? 3 : 12;
-                    return v < max ? idx : -1;
-                }).filter(idx => idx !== -1);
-
-                if (toCandidates.length > 0) {
-                    let weights = toCandidates.map(idx => 1 + newRolls[idx]);
-                    let totalWeight = weights.reduce((a, b) => a + b, 0);
-                    let random = Math.random() * totalWeight;
-                    let sum = 0;
-                    let to = toCandidates[0];
-                    for (let j = 0; j < toCandidates.length; j++) {
-                        sum += weights[j];
-                        if (random <= sum) { to = toCandidates[j]; break; }
-                    }
-                    newRolls[to]++;
-                }
-            }
-
-            if (newRolls[2] > 0 && newRolls[3] === 0) { newRolls[3] = 1; newRolls[2]--; }
-            else if (newRolls[3] > 0 && newRolls[2] === 0) { newRolls[2] = 1; newRolls[3]--; }
-
-            return { rolls: newRolls, skills: newSkills };
-        }
-
-        
-        function runBenchSims(prefix, build, count) {
-            const g = getGlobalSettings();
-            const opponent = getCombatEntity('p2', g);
-            opponent.skills = opponent.skills.map(s => ({...s, nextCastTime: s.cd, activeBuffEnd: 0}));
-
-            const p1Base = getPlayerStats('p1');
-            const powerMult = getNum('bench-roll-power') / 100;
-            const rollVals = getRollValues(powerMult, modes.p1.range);
-
-            const subjectStats = { ...p1Base };
-            benchStatsOrder.forEach((key, i) => {
-                subjectStats[key] = (build.rolls[i] * rollVals[key]) / 100;
             });
 
-            const rawBase = getNum('p1-base');
-            const rawHpBase = getNum('p1-hp');
-            subjectStats.baseDmg = rawBase * (1 + subjectStats.pdegat);
-            subjectStats.hpTotal = rawHpBase * (1 + subjectStats.php);
-            subjectStats.regenPerSec = subjectStats.hpTotal * subjectStats.regen;
-            
-            // Build skills
-            subjectStats.skills = build.skills.map(skillId => {
-                let base = SKILLS_DB[skillId];
-                if(!base) return null;
-                let isDot = base.dur > 0 && base.dmg > 0;
-                return {
-                    id: skillId, name: base.name, cd: base.cd * (1 - subjectStats.scdr), dur: base.dur,
-                    dmg: base.dmg * subjectStats.ascMult * (1 + subjectStats.sdmg), hp: base.hp * subjectStats.ascMult,
-                    nextCastTime: 3, activeBuffEnd: 0, isDot: isDot, dotEnd: 0, lastDotTick: 0
-                };
-            }).filter(s => s !== null);
-
-            let wins = 0;
-            const dt = 0.05;
-
-            for (let i = 0; i < count; i++) {
-                let p1 = { ...subjectStats };
-                let p2 = { ...opponent };
-                p1.skills = p1.skills.map(s => ({...s, nextCastTime: 3, activeBuffEnd: 0, dotEnd: 0, lastDotTick: 0}));
-                p2.skills = p2.skills.map(s => ({...s, nextCastTime: 3, activeBuffEnd: 0, dotEnd: 0, lastDotTick: 0}));
-
-                const maxHp1 = p1.hpTotal * g.hpMult;
-                const maxHp2 = p2.hpTotal * g.hpMult;
-                p1.hp = maxHp1; p1.maxHp = maxHp1;
-                p2.hp = maxHp2; p2.maxHp = maxHp2;
-                p1.pos = 0; p2.pos = g.arenaSize;
-                p1.nextAttackTime = 0; p2.nextAttackTime = 0;
-                p1.spellUsed = false; p2.spellUsed = false;
-                p1.lastRegenTick = 0; p2.lastRegenTick = 0;
-
-                const spd1 = 1 + p1.pvit;
-                p1.tNorm = (p1.windup + p1.recovery) / spd1 + p1.fixedInt;
-                p1.tExtraDouble = p1.doubleDelay / spd1;
-
-                let t = 0;
-                while (p1.hp > 0 && p2.hp > 0 && t < 180) {
-                    t += dt;
-                    let dist = Math.abs(p2.pos - p1.pos);
-                    if (dist > p1.range) p1.pos += g.moveSpeed * dt;
-                    if (dist > p2.range) p2.pos -= g.moveSpeed * dt;
-                    dist = Math.abs(p2.pos - p1.pos);
-
-                    if (t >= g.spellStart && !p1.spellUsed) {
-                        p1.hp += g.spellHp; p1.maxHp += g.spellHp; p1.spellUsed = true;
-                        p2.hp += g.spellHp; p2.maxHp += g.spellHp; p2.spellUsed = true;
-                    }
-
-                    // Regen
-                    [p1, p2].forEach(entity => {
-                        if (entity.regenPerSec > 0 && entity.hp > 0) {
-                            let nextTick = entity.lastRegenTick + 1;
-                            if (t >= nextTick) { entity.hp = Math.min(entity.maxHp, entity.hp + entity.regenPerSec); entity.lastRegenTick = nextTick; }
-                        }
-                    });
-
-                    [p1, p2].forEach(attacker => {
-                        let defender = (attacker === p1) ? p2 : p1;
-                        attacker.skills.forEach(skill => {
-                            if (skill.activeBuffEnd > 0 && t >= skill.activeBuffEnd) {
-                                attacker.hp -= skill.hp; attacker.maxHp -= skill.hp; skill.activeBuffEnd = 0;
-                            }
-                        });
-                        // DoT ticks
-                        attacker.skills.forEach(skill => {
-                            if (skill.isDot && skill.dotEnd > 0 && t < skill.dotEnd && defender.hp > 0) {
-                                let nextDotTick = skill.lastDotTick + 1;
-                                if (t >= nextDotTick) { defender.hp -= (skill.dmg / skill.dur); skill.lastDotTick = nextDotTick; }
-                            }
-                        });
-                        // Cast
-                        attacker.skills.forEach(skill => {
-                            if (t >= skill.nextCastTime && attacker.hp > 0) {
-                                skill.nextCastTime = t + skill.cd;
-                                if (skill.isDot && skill.dmg > 0 && defender.hp > 0) {
-                                    skill.dotEnd = t + skill.dur; skill.lastDotTick = t; defender.hp -= (skill.dmg / skill.dur);
-                                } else if (!skill.isDot && skill.dmg > 0 && defender.hp > 0) {
-                                    defender.hp -= skill.dmg;
-                                }
-                                if (skill.hp > 0) { attacker.maxHp += skill.hp; attacker.hp += skill.hp; skill.activeBuffEnd = t + skill.dur; }
-                            }
-                        });
-                    });
-
-                    if (t >= p1.nextAttackTime && dist <= p1.range) {
-                        const hit = calcHitDamageBench(p1, p2, t, g);
-                        p2.hp -= hit.damage;
-                        p1.hp = Math.min(p1.maxHp, p1.hp + (hit.damage * p1.ls));
-                        p1.nextAttackTime = t + (p1.tNorm + hit.doubleCount * p1.tExtraDouble);
-                    }
-                    if (p2.hp > 0 && t >= p2.nextAttackTime && dist <= p2.range) {
-                        const hit = calcHitDamageBench(p2, p1, t, g);
-                        p1.hp -= hit.damage;
-                        p2.hp = Math.min(p2.maxHp, p2.hp + (hit.damage * p2.ls));
-                        p2.nextAttackTime = t + (p2.tNorm + hit.doubleCount * p2.tExtraDouble);
+            // DoT tick processing (Drone-like: dmg each second during dur)
+            attacker.skills.forEach(skill => {
+                if (skill.isDot && skill.dotEnd > 0 && t < skill.dotEnd && defender.hp > 0) {
+                    let nextDotTick = skill.lastDotTick + 1;
+                    if (t >= nextDotTick) {
+                        let tickDmg = skill.dmg / skill.dur;
+                        defender.hp -= tickDmg;
+                        skill.lastDotTick = nextDotTick;
+                        const popup = document.createElement('div');
+                        popup.className = 'dmg-popup-skill';
+                        popup.innerText = `[${skill.name}] ` + formatNumber(tickDmg);
+                        const offsetX = (Math.random() - 0.5) * 60;
+                        popup.style.left = `calc(${defSprite.style.left} + ${offsetX}px)`;
+                        popup.style.bottom = '80px';
+                        document.getElementById('arena').appendChild(popup);
+                        setTimeout(() => popup.remove(), 1000);
                     }
                 }
-                if (p1.hp > 0 && p2.hp <= 0) wins++;
-            }
-            return (wins / count) * 100;
-        }
-
-        function OLD_runBenchSims(prefix, rolls, count) {
-            const g = getGlobalSettings();
-            const opponent = getCombatEntity('p2', g);
-
-            // Build temporary player stats from rolls (multiplied by roll power)
-            const p1Base = getPlayerStats('p1');
-            const powerMult = getNum('bench-roll-power') / 100;
-            const rollVals = getRollValues(powerMult, modes.p1.range);
-
-            // Reset and apply rolls
-            const subjectStats = { ...p1Base };
-            benchStatsOrder.forEach((key, i) => {
-                subjectStats[key] = (rolls[i] * rollVals[key]) / 100;
             });
 
-            // Recalculate derived base stats if necessary
-            const rawBase = getNum('p1-base');
-            const rawHpBase = getNum('p1-hp');
-            subjectStats.baseDmg = rawBase * (1 + subjectStats.pdegat);
-            subjectStats.hpTotal = rawHpBase * (1 + subjectStats.php);
+            // Cast skills
+            attacker.skills.forEach(skill => {
+                if (t >= skill.nextCastTime && attacker.hp > 0) {
+                    skill.nextCastTime = t + skill.cd;
 
-            let wins = 0;
-            const dt = 0.05;
-
-            for (let i = 0; i < count; i++) {
-                let p1 = { ...subjectStats };
-                let p2 = { ...opponent };
-                const maxHp1 = p1.hpTotal * g.hpMult;
-                const maxHp2 = p2.hpTotal * g.hpMult;
-                p1.hp = maxHp1; p1.maxHp = maxHp1;
-                p2.hp = maxHp2; p2.maxHp = maxHp2;
-                p1.pos = 0; p2.pos = g.arenaSize;
-                p1.nextAttackTime = 0; p2.nextAttackTime = 0;
-                p1.spellUsed = false; p2.spellUsed = false;
-
-                const spd1 = 1 + p1.pvit;
-                p1.tNorm = (p1.windup + p1.recovery) / spd1 + p1.fixedInt;
-                p1.tExtraDouble = p1.doubleDelay / spd1;
-
-                let t = 0;
-                while (p1.hp > 0 && p2.hp > 0 && t < 180) {
-                    t += dt;
-                    let dist = Math.abs(p2.pos - p1.pos);
-                    if (dist > p1.range) p1.pos += g.moveSpeed * dt;
-                    if (dist > p2.range) p2.pos -= g.moveSpeed * dt;
-                    dist = Math.abs(p2.pos - p1.pos);
-
-                    // Spell logic
-                    if (t >= g.spellStart && !p1.spellUsed) {
-                        p1.hp += g.spellHp; p1.maxHp += g.spellHp; p1.spellUsed = true;
-                        p2.hp += g.spellHp; p2.maxHp += g.spellHp; p2.spellUsed = true;
+                    if (skill.isDot && skill.dmg > 0 && defender.hp > 0) {
+                        // DoT skill: start ticking damage each second
+                        skill.dotEnd = t + skill.dur;
+                        skill.lastDotTick = t; // first tick at cast time
+                        let tickDmg = skill.dmg / skill.dur;
+                        defender.hp -= tickDmg; // immediate first tick
+                        const popup = document.createElement('div');
+                        popup.className = 'dmg-popup-skill';
+                        popup.innerText = `[${skill.name}] START ` + formatNumber(tickDmg);
+                        const offsetX = (Math.random() - 0.5) * 60;
+                        popup.style.left = `calc(${defSprite.style.left} + ${offsetX}px)`;
+                        popup.style.bottom = '80px';
+                        document.getElementById('arena').appendChild(popup);
+                        setTimeout(() => popup.remove(), 1000);
+                    } else if (!skill.isDot && skill.dmg > 0 && defender.hp > 0) {
+                        // Instant damage skill
+                        defender.hp -= skill.dmg;
+                        const popup = document.createElement('div');
+                        popup.className = 'dmg-popup-skill';
+                        popup.innerText = `[${skill.name}] ` + formatNumber(skill.dmg);
+                        const offsetX = (Math.random() - 0.5) * 60;
+                        popup.style.left = `calc(${defSprite.style.left} + ${offsetX}px)`;
+                        popup.style.bottom = '80px';
+                        document.getElementById('arena').appendChild(popup);
+                        setTimeout(() => popup.remove(), 1000);
                     }
 
-                    
-                    [p1, p2].forEach(attacker => {
-                        let defender = (attacker === p1) ? p2 : p1;
-                        attacker.skills.forEach(skill => {
-                            if (skill.activeBuffEnd > 0 && t >= skill.activeBuffEnd) {
-                                attacker.hp -= skill.hp; attacker.maxHp -= skill.hp; skill.activeBuffEnd = 0;
-                            }
-                        });
-                        attacker.skills.forEach(skill => {
-                            if (t >= skill.nextCastTime && attacker.hp > 0) {
-                                skill.nextCastTime = t + skill.cd;
-                                if (skill.dmg > 0 && defender.hp > 0) defender.hp -= skill.dmg;
-                                if (skill.hp > 0) { attacker.maxHp += skill.hp; attacker.hp += skill.hp; skill.activeBuffEnd = t + skill.dur; }
-                            }
-                        });
-                    });
-
-                    if (t >= p1.nextAttackTime && dist <= p1.range) {
-                        const hit = calcHitDamageBench(p1, p2, t, g);
-                        p2.hp -= hit.damage;
-                        p1.hp = Math.min(p1.maxHp, p1.hp + (hit.damage * p1.ls));
-                        p1.nextAttackTime = t + (p1.tNorm + hit.doubleCount * p1.tExtraDouble);
-                    }
-                    if (p2.hp > 0 && t >= p2.nextAttackTime && dist <= p2.range) {
-                        const hit = calcHitDamageBench(p2, p1, t, g);
-                        p1.hp -= hit.damage;
-                        p2.hp = Math.min(p2.maxHp, p2.hp + (hit.damage * p2.ls));
-                        p2.nextAttackTime = t + (p2.tNorm + hit.doubleCount * p2.tExtraDouble);
+                    if (skill.hp > 0) {
+                        attacker.maxHp += skill.hp;
+                        attacker.hp += skill.hp;
+                        skill.activeBuffEnd = t + skill.dur;
                     }
                 }
-                if (p1.hp > 0 && p2.hp <= 0) wins++;
+            });
+        });
+
+        if (t >= p1.nextAttackTime && dist <= p1.range && p2.hp > 0) {
+            const hit = calcHitDamage(p1, p2, t, g);
+            p2.hp -= hit.damage; p1.hp = Math.min(p1.maxHp, p1.hp + (hit.damage * p1.ls));
+
+            // Durée basée sur le nombre de coups réellement tirés
+            const actionDuration = p1.tNorm + (hit.doubleCount * p1.tExtraDouble);
+
+            p1.nextAttackTime = t + actionDuration;
+            triggerAttackAnim('p1-sprite'); showVisualDamage(p2Sprite, hit, false);
+        }
+        if (t >= p2.nextAttackTime && dist <= p2.range && p1.hp > 0) {
+            const hit = calcHitDamage(p2, p1, t, g);
+            p1.hp -= hit.damage; p2.hp = Math.min(p2.maxHp, p2.hp + (hit.damage * p2.ls));
+
+            const actionDuration = p2.tNorm + (hit.doubleCount * p2.tExtraDouble);
+
+            p2.nextAttackTime = t + actionDuration;
+            triggerAttackAnim('p2-sprite'); showVisualDamage(p1Sprite, hit, true);
+        }
+
+        p1Sprite.style.left = `calc(${(p1.pos / g.arenaSize) * 100}% - 20px)`;
+        p2Sprite.style.left = `calc(${(p2.pos / g.arenaSize) * 100}% - 20px)`;
+        const p1HpPct = Math.max(0, (p1.hp / p1.maxHp) * 100);
+        const p2HpPct = Math.max(0, (p2.hp / p2.maxHp) * 100);
+        document.getElementById('p1-hp-bar').style.width = p1HpPct + '%';
+        document.getElementById('p2-hp-bar').style.width = p2HpPct + '%';
+        document.getElementById('p1-hp-txt').innerText = Math.round(p1HpPct) + '%';
+        document.getElementById('p2-hp-txt').innerText = Math.round(p2HpPct) + '%';
+        document.getElementById('combat-time').innerText = t.toFixed(1) + 's';
+
+        if (p1.hp <= 0 || p2.hp <= 0 || t > 180) {
+            clearInterval(visualInterval);
+            document.getElementById('combat-time').innerText = (p1.hp > 0 ? "J1 GAGNE" : "J2 GAGNE") + " (" + t.toFixed(1) + "s)";
+        }
+    }, dt * 1000);
+}
+
+function runMassCombat() {
+    const g = getGlobalSettings();
+    let wins1 = 0, wins2 = 0, totalTime = 0;
+    const simulations = 1000; const dt = 0.05;
+    for (let i = 0; i < simulations; i++) {
+        let p1 = getCombatEntity('p1', g);
+        let p2 = getCombatEntity('p2', g);
+        p1.skills = p1.skills.map(s => ({ ...s }));
+        p2.skills = p2.skills.map(s => ({ ...s }));
+        p1.pos = 0; p2.pos = g.arenaSize;
+        let t = 0;
+        while (p1.hp > 0 && p2.hp > 0 && t < 180) {
+            t += dt;
+            let dist = Math.abs(p2.pos - p1.pos);
+            if (dist > p1.range) p1.pos += g.moveSpeed * dt;
+            if (dist > p2.range) p2.pos -= g.moveSpeed * dt;
+            dist = Math.abs(p2.pos - p1.pos);
+            if (t >= g.spellStart && !p1.spellUsed) { p1.maxHp += g.spellHp; p1.hp += g.spellHp; p1.spellUsed = true; p2.maxHp += g.spellHp; p2.hp += g.spellHp; p2.spellUsed = true; }
+
+            // Regen
+            [p1, p2].forEach(entity => {
+                if (entity.regenPerSec > 0 && entity.hp > 0) {
+                    let nextTick = entity.lastRegenTick + 1;
+                    if (t >= nextTick) { entity.hp = Math.min(entity.maxHp, entity.hp + entity.regenPerSec); entity.lastRegenTick = nextTick; }
+                }
+            });
+
+            [p1, p2].forEach(attacker => {
+                let defender = (attacker === p1) ? p2 : p1;
+                attacker.skills.forEach(skill => {
+                    if (skill.activeBuffEnd > 0 && t >= skill.activeBuffEnd) {
+                        attacker.hp -= skill.hp; attacker.maxHp -= skill.hp; skill.activeBuffEnd = 0;
+                    }
+                });
+                // DoT ticks
+                attacker.skills.forEach(skill => {
+                    if (skill.isDot && skill.dotEnd > 0 && t < skill.dotEnd && defender.hp > 0) {
+                        let nextDotTick = skill.lastDotTick + 1;
+                        if (t >= nextDotTick) { defender.hp -= (skill.dmg / skill.dur); skill.lastDotTick = nextDotTick; }
+                    }
+                });
+                // Cast
+                attacker.skills.forEach(skill => {
+                    if (t >= skill.nextCastTime && attacker.hp > 0) {
+                        skill.nextCastTime = t + skill.cd;
+                        if (skill.isDot && skill.dmg > 0 && defender.hp > 0) {
+                            skill.dotEnd = t + skill.dur; skill.lastDotTick = t; defender.hp -= (skill.dmg / skill.dur);
+                        } else if (!skill.isDot && skill.dmg > 0 && defender.hp > 0) {
+                            defender.hp -= skill.dmg;
+                        }
+                        if (skill.hp > 0) { attacker.maxHp += skill.hp; attacker.hp += skill.hp; skill.activeBuffEnd = t + skill.dur; }
+                    }
+                });
+            });
+
+            if (t >= p1.nextAttackTime && dist <= p1.range) {
+                const hit = calcHitDamage(p1, p2, t, g);
+                p2.hp -= hit.damage;
+                p1.hp = Math.min(p1.maxHp, p1.hp + (hit.damage * p1.ls));
+                p1.nextAttackTime = t + (p1.tNorm + hit.doubleCount * p1.tExtraDouble);
             }
-            return (wins / count) * 100;
+            if (p2.hp > 0 && t >= p2.nextAttackTime && dist <= p2.range) {
+                const hit = calcHitDamage(p2, p1, t, g);
+                p1.hp -= hit.damage;
+                p2.hp = Math.min(p2.maxHp, p2.hp + (hit.damage * p2.ls));
+                p2.nextAttackTime = t + (p2.tNorm + hit.doubleCount * p2.tExtraDouble);
+            }
+        }
+        if (p1.hp > 0 && p2.hp <= 0) wins1++; else wins2++;
+        totalTime += t;
+    }
+    document.getElementById('mass-results').classList.remove('hidden');
+    document.getElementById('res-win-1').innerText = (wins1 / simulations * 100).toFixed(1) + '%';
+    document.getElementById('res-win-2').innerText = (wins2 / simulations * 100).toFixed(1) + '%';
+    document.getElementById('res-time').innerText = (totalTime / simulations).toFixed(1) + 's';
+}
+
+window.onload = loadSaved;
+// --- BENCHMARK MODULE ---
+let benchRunning = false;
+let benchBest = null;
+
+function getRollValues(powerMult, rangeType) {
+    return {
+        ccc: getNum('g-roll-ccc') * powerMult,
+        dcc: getNum('g-roll-dcc') * powerMult,
+        block: getNum('g-roll-block') * powerMult,
+        ls: getNum('g-roll-ls') * powerMult,
+        dc: getNum('g-roll-dc') * powerMult,
+        pvit: getNum('g-roll-pvit') * powerMult,
+        php: getNum('g-roll-php') * powerMult,
+        pdegat: (rangeType === 'cac' ? getNum('g-roll-pdegat-cac') : getNum('g-roll-pdegat-dist')) * powerMult,
+        sdmg: getNum('g-roll-sdmg') * powerMult,
+        scdr: getNum('g-roll-scdr') * powerMult,
+        regen: getNum('g-roll-regen') * powerMult
+    };
+}
+
+let benchStatsOrder = ['pvit', 'dc', 'dcc', 'ccc', 'block', 'ls', 'pdegat', 'php', 'sdmg', 'scdr', 'regen'];
+let benchNames = { pvit: 'Vit', dc: 'Dbl', dcc: 'DCC', ccc: 'CC', block: 'Blc', ls: 'VdV', pdegat: 'Dgt', php: 'PV', sdmg: 'SDmg', scdr: 'SCD', regen: 'Reg' };
+
+
+function toggleBenchmark() {
+    benchRunning = !benchRunning;
+    const btn = document.getElementById('bench-btn');
+    const text = document.getElementById('bench-btn-text');
+    const icon = document.getElementById('bench-btn-icon');
+
+    if (benchRunning) {
+        btn.classList.replace('bg-indigo-600', 'bg-red-600');
+        btn.classList.replace('hover:bg-indigo-500', 'hover:bg-red-500');
+        text.innerText = "Arrêter le Benchmark";
+        icon.classList.add('bg-white');
+        runBenchmarkLoop();
+    } else {
+        btn.classList.replace('bg-red-600', 'bg-indigo-600');
+        btn.classList.replace('hover:bg-red-500', 'hover:bg-indigo-500');
+        text.innerText = "Lancer le Benchmark";
+        icon.classList.remove('animate-pulse');
+    }
+}
+
+let topBuilds = []; // Stocke les 5 meilleurs builds {rolls, winRate}
+let benchCache = new Map(); // Mémoire : "rolls-string" -> {winRate, sims}
+
+async function runBenchmarkLoop() {
+    let testedCount = 0;
+    let cycleCount = 0;
+    const DEEP_CLEAN_INTERVAL = 2000;
+    benchCache.clear();
+    topBuilds = []; // Reset Top 5
+
+    let p1Tier = parseInt(document.getElementById('p1-tier')?.value || '6');
+    let tierSkills = SKILL_TIERS[p1Tier] || SKILL_TIERS[6];
+    let currentBuild = { rolls: [0, 3, 8, 8, 0, 2, 3, 0, 0, 0, 0], skills: [...tierSkills] };
+
+    const statusEl = document.getElementById('bench-status');
+    const progressEl = document.getElementById('bench-cycle-progress');
+
+    while (benchRunning) {
+        testedCount++;
+        cycleCount++;
+        document.getElementById('bench-count').innerText = `Builds testés : ${testedCount}`;
+
+        let isDeepPhase = (topBuilds.length > 0 && cycleCount >= DEEP_CLEAN_INTERVAL);
+        let simsCount = isDeepPhase ? 2000 : 500;
+
+        let progress = (cycleCount / DEEP_CLEAN_INTERVAL) * 100;
+        progressEl.style.width = Math.min(100, progress) + '%';
+        progressEl.style.backgroundColor = isDeepPhase ? '#fbbf24' : '#6366f1';
+
+        if (isDeepPhase) {
+            let targetIdx = (cycleCount - DEEP_CLEAN_INTERVAL) % topBuilds.length;
+            let targetBuild = topBuilds[targetIdx];
+            statusEl.innerText = `💎 POLISSAGE TOP ${targetIdx + 1} (${cycleCount - DEEP_CLEAN_INTERVAL + 1}/500)...`;
+            statusEl.style.color = "#fbbf24";
+            currentBuild = mutateRolls(targetBuild, 1);
+        } else {
+            statusEl.innerText = `🔍 EXPLORATION GLOBALE (${cycleCount}/${DEEP_CLEAN_INTERVAL})...`;
+            statusEl.style.color = "#94a3b8";
+            if (topBuilds.length > 0 && Math.random() < 0.7) {
+                let base = topBuilds[Math.floor(Math.random() * topBuilds.length)];
+                currentBuild = mutateRolls(base, 2);
+            } else {
+                currentBuild = generateRandomBuild(24);
+            }
         }
 
-        function calcHitDamageBench(attacker, target, t, g) {
-            if (Math.random() < target.block) return { damage: 0, doubleCount: 0 };
-            const isSpell = t >= g.spellStart && t <= (g.spellStart + g.spellDur);
-            const d_base = attacker.baseDmg + (isSpell ? g.spellAtk : 0);
-            const d_cc = d_base * (1.2 + attacker.dcc);
-            let dc_chance = Math.min(1.0, attacker.dc);
-            let doubleCount = (Math.random() < dc_chance) ? 1 : 0;
-            let dmg = (Math.random() < attacker.ccc ? d_cc : d_base) * (1 + doubleCount);
-            return { damage: dmg, doubleCount: doubleCount };
+        let cacheKey = currentBuild.rolls.join(',') + '|' + currentBuild.skills.join(',');
+        let winRate;
+        let cached = benchCache.get(cacheKey);
+
+        if (cached && cached.sims >= simsCount) {
+            winRate = cached.winRate;
+        } else {
+            winRate = runBenchSims('p1', currentBuild, simsCount);
+            benchCache.set(cacheKey, { winRate: winRate, sims: simsCount });
         }
 
-        
-        function updateBenchStatsUI(containerId, build, winRate, winTextId) {
-            const container = document.getElementById(containerId);
-            container.innerHTML = '';
-            
-            // Stats UI
-            benchStatsOrder.forEach((key, i) => {
-                const div = document.createElement('div');
-                div.className = 'flex flex-col items-center p-1 bg-slate-800/50 rounded-lg border border-slate-700/50';
-                div.innerHTML = `<span class="text-[8px] text-slate-500 font-bold uppercase">${benchNames[key]}</span>
+        updateBenchStatsUI('bench-current-stats', currentBuild, winRate, 'bench-current-win');
+        updateTopBuilds(currentBuild, winRate);
+
+        if (cycleCount >= DEEP_CLEAN_INTERVAL + 500) { cycleCount = 0; }
+        await new Promise(r => setTimeout(r, 10));
+    }
+
+    statusEl.innerText = "Benchmark arrêté.";
+}
+
+
+
+function generateRandomBuild(totalPoints, arch) {
+    const numStats = 11;
+    const rolls = new Array(numStats).fill(0);
+    
+    // Pour garantir des builds performants mais 100% aléatoires,
+    // on choisit 3 à 4 stats "focus" au hasard pour spécialiser le build.
+    let focusStats = [];
+    let numFocus = 3 + Math.floor(Math.random() * 2);
+    while(focusStats.length < numFocus) {
+        let idx = Math.floor(Math.random() * numStats);
+        if (!focusStats.includes(idx)) focusStats.push(idx);
+    }
+
+    let remaining = totalPoints;
+    while (remaining > 0) {
+        let idx;
+        if (Math.random() < 0.85) {
+            idx = focusStats[Math.floor(Math.random() * focusStats.length)];
+        } else {
+            idx = Math.floor(Math.random() * numStats);
+        }
+
+        let max = (idx === 1) ? 3 : 12;
+        // Logique de base : DCC inutile sans CC
+        if (idx === 3 && rolls[2] === 0) {
+            idx = 2; // On met dans le CC à la place
+        }
+
+        if (rolls[idx] < max) {
+            rolls[idx]++;
+            remaining--;
+        }
+    }
+
+    let p1Tier = parseInt(document.getElementById('p1-tier')?.value || '6');
+    let tierSkills = SKILL_TIERS[p1Tier] || SKILL_TIERS[6];
+
+    return { rolls: rolls, skills: [...tierSkills] };
+}
+
+
+
+function mutateRolls(build, intensity = 1) {
+    let newRolls = [...build.rolls];
+    let newSkills = [...build.skills];
+    let numStats = 11;
+
+    for (let i = 0; i < intensity; i++) {
+        let fromCandidates = newRolls.map((v, idx) => (v > 0 && idx < numStats) ? idx : -1).filter(idx => idx !== -1);
+        if (fromCandidates.length > 0) {
+            let from = fromCandidates[Math.floor(Math.random() * fromCandidates.length)];
+            newRolls[from]--;
+        }
+
+        let toCandidates = newRolls.map((v, idx) => {
+            if (idx >= numStats) return -1;
+            let max = (idx === 1) ? 3 : 12;
+            return v < max ? idx : -1;
+        }).filter(idx => idx !== -1);
+
+        if (toCandidates.length > 0) {
+            let weights = toCandidates.map(idx => 1 + newRolls[idx]);
+            let totalWeight = weights.reduce((a, b) => a + b, 0);
+            let random = Math.random() * totalWeight;
+            let sum = 0;
+            let to = toCandidates[0];
+            for (let j = 0; j < toCandidates.length; j++) {
+                sum += weights[j];
+                if (random <= sum) { to = toCandidates[j]; break; }
+            }
+            newRolls[to]++;
+        }
+    }
+
+    if (newRolls[2] > 0 && newRolls[3] === 0) { newRolls[3] = 1; newRolls[2]--; }
+    else if (newRolls[3] > 0 && newRolls[2] === 0) { newRolls[2] = 1; newRolls[3]--; }
+
+    return { rolls: newRolls, skills: newSkills };
+}
+
+
+function buildEntityFromRolls(prefix, build, rangeType, powerScale) {
+    const g = getGlobalSettings();
+    const baseStats = getPlayerStats(prefix);
+    const rollVals = getRollValues(powerScale, rangeType);
+
+    const entity = { ...baseStats };
+    benchStatsOrder.forEach((key, i) => {
+        entity[key] = (build.rolls[i] * rollVals[key]) / 100;
+    });
+
+    const rawBase = getNum(prefix + '-base');
+    const rawHpBase = getNum(prefix + '-hp');
+    entity.baseDmg = rawBase * (1 + entity.pdegat);
+    entity.hpTotal = rawHpBase * (1 + entity.php);
+    entity.regenPerSec = getUseRegen() ? (entity.hpTotal * entity.regen) : 0;
+
+    entity.range = (rangeType === 'cac') ? g.rangeCac : g.rangeDist;
+    entity.windup = (rangeType === 'cac') ? g.cacWindup : g.distWindup;
+    entity.recovery = (rangeType === 'cac') ? g.cacRecovery : g.distRecovery;
+    entity.fixedInt = (rangeType === 'cac') ? g.cacFixed : g.distFixed;
+    entity.doubleDelay = (rangeType === 'cac') ? g.cacDouble : g.distDouble;
+
+    if (getUseSkills()) {
+        entity.skills = build.skills.map(sId => {
+            let b = SKILLS_DB[sId];
+            if (!b) return null;
+            let isDot = b.dur > 0 && b.dmg > 0;
+            return {
+                id: sId, name: b.name, cd: b.cd * (1 - entity.scdr), dur: b.dur,
+                dmg: b.dmg * entity.ascMult * (1 + entity.sdmg), hp: b.hp * entity.ascMult,
+                nextCastTime: 3, activeBuffEnd: 0, isDot: isDot, dotEnd: 0, lastDotTick: 0
+            };
+        }).filter(s => s !== null);
+    } else {
+        entity.skills = [];
+    }
+
+    return entity;
+}
+
+function simulateCombatBatch(entity1, entity2, sims) {
+    const g = getGlobalSettings();
+    let wins = 0;
+    const dt = 0.05;
+
+    for (let i = 0; i < sims; i++) {
+        let c1 = { ...entity1, hp: entity1.hpTotal * g.hpMult, maxHp: entity1.hpTotal * g.hpMult, pos: 0, nextAttackTime: 0, spellUsed: false, lastRegenTick: 0 };
+        let c2 = { ...entity2, hp: entity2.hpTotal * g.hpMult, maxHp: entity2.hpTotal * g.hpMult, pos: g.arenaSize, nextAttackTime: 0, spellUsed: false, lastRegenTick: 0 };
+
+        if (c1.skills) c1.skills = c1.skills.map(s => ({ ...s, nextCastTime: 3, activeBuffEnd: 0, dotEnd: 0, lastDotTick: 0 }));
+        if (c2.skills) c2.skills = c2.skills.map(s => ({ ...s, nextCastTime: 3, activeBuffEnd: 0, dotEnd: 0, lastDotTick: 0 }));
+
+        const spd1 = 1 + c1.pvit;
+        c1.tNorm = (c1.windup + c1.recovery) / spd1 + c1.fixedInt;
+        c1.tExtraDouble = c1.doubleDelay / spd1;
+
+        const spd2 = 1 + c2.pvit;
+        c2.tNorm = (c2.windup + c2.recovery) / spd2 + c2.fixedInt;
+        c2.tExtraDouble = c2.doubleDelay / spd2;
+
+        let t = 0;
+        while (c1.hp > 0 && c2.hp > 0 && t < 180) {
+            t += dt;
+            let dist = Math.abs(c2.pos - c1.pos);
+            if (dist > c1.range) c1.pos += g.moveSpeed * dt;
+            if (dist > c2.range) c2.pos -= g.moveSpeed * dt;
+            dist = Math.abs(c2.pos - c1.pos);
+
+            if (t >= g.spellStart && !c1.spellUsed) {
+                c1.hp += g.spellHp; c1.maxHp += g.spellHp; c1.spellUsed = true;
+                c2.hp += g.spellHp; c2.maxHp += g.spellHp; c2.spellUsed = true;
+            }
+
+            [c1, c2].forEach(ent => {
+                if (ent.regenPerSec > 0 && ent.hp > 0) {
+                    let nt = ent.lastRegenTick + 1;
+                    if (t >= nt) { ent.hp = Math.min(ent.maxHp, ent.hp + ent.regenPerSec); ent.lastRegenTick = nt; }
+                }
+            });
+
+            [c1, c2].forEach(atk => {
+                let def = (atk === c1) ? c2 : c1;
+                if (atk.skills) {
+                    atk.skills.forEach(s => {
+                        if (s.activeBuffEnd > 0 && t >= s.activeBuffEnd) { atk.hp -= s.hp; atk.maxHp -= s.hp; s.activeBuffEnd = 0; }
+                        if (s.isDot && s.dotEnd > 0 && t < s.dotEnd && def.hp > 0) {
+                            let ndt = s.lastDotTick + 1;
+                            if (t >= ndt) { def.hp -= (s.dmg / s.dur); s.lastDotTick = ndt; }
+                        }
+                        if (t >= s.nextCastTime && atk.hp > 0) {
+                            s.nextCastTime = t + s.cd;
+                            if (s.isDot && s.dmg > 0 && def.hp > 0) { s.dotEnd = t + s.dur; s.lastDotTick = t; def.hp -= (s.dmg / s.dur); }
+                            else if (!s.isDot && s.dmg > 0 && def.hp > 0) { def.hp -= s.dmg; }
+                            if (s.hp > 0) { atk.maxHp += s.hp; atk.hp += s.hp; s.activeBuffEnd = t + s.dur; }
+                        }
+                    });
+                }
+            });
+
+            if (t >= c1.nextAttackTime && dist <= c1.range) {
+                const h = calcHitDamageBench(c1, c2, t, g);
+                c2.hp -= h.damage; c1.hp = Math.min(c1.maxHp, c1.hp + (h.damage * c1.ls));
+                c1.nextAttackTime = t + (c1.tNorm + h.doubleCount * c1.tExtraDouble);
+            }
+            if (c2.hp > 0 && t >= c2.nextAttackTime && dist <= c2.range) {
+                const h = calcHitDamageBench(c2, c1, t, g);
+                c1.hp -= h.damage; c2.hp = Math.min(c2.maxHp, c2.hp + (h.damage * c2.ls));
+                c2.nextAttackTime = t + (c2.tNorm + h.doubleCount * c2.tExtraDouble);
+            }
+        }
+        if (c1.hp > 0) wins++;
+    }
+    return (wins / sims) * 100;
+}
+
+function runBenchSims(prefix, build, count) {
+    const g = getGlobalSettings();
+    const opponent = getCombatEntity('p2', g);
+    if (opponent.skills) opponent.skills = opponent.skills.map(s => ({ ...s, nextCastTime: s.cd, activeBuffEnd: 0, dotEnd: 0, lastDotTick: 0 }));
+
+    const powerMult = getNum('bench-roll-power') / 100;
+    const p1 = buildEntityFromRolls('p1', build, modes.p1.range, powerMult);
+
+    return simulateCombatBatch(p1, opponent, count);
+}
+
+function calcHitDamageBench(attacker, target, t, g) {
+    if (Math.random() < target.block) return { damage: 0, doubleCount: 0 };
+    const isSpell = t >= g.spellStart && t <= (g.spellStart + g.spellDur);
+    const d_base = attacker.baseDmg + (isSpell ? g.spellAtk : 0);
+    const d_cc = d_base * (1.2 + attacker.dcc);
+    let dc_chance = Math.min(1.0, attacker.dc);
+    let doubleCount = (Math.random() < dc_chance) ? 1 : 0;
+    let dmg = (Math.random() < attacker.ccc ? d_cc : d_base) * (1 + doubleCount);
+    return { damage: dmg, doubleCount: doubleCount };
+}
+
+
+function updateBenchStatsUI(containerId, build, winRate, winTextId) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    // Stats UI
+    benchStatsOrder.forEach((key, i) => {
+        const div = document.createElement('div');
+        div.className = 'flex flex-col items-center p-1 bg-slate-800/50 rounded-lg border border-slate-700/50';
+        div.innerHTML = `<span class="text-[8px] text-slate-500 font-bold uppercase">${benchNames[key]}</span>
                                  <span class="text-xs font-mono font-black ${build.rolls[i] > 0 ? 'text-indigo-400' : 'text-slate-700'}">${build.rolls[i]}</span>`;
-                container.appendChild(div);
-            });
-            
-            // Skills UI
-            const skillsDiv = document.createElement('div');
-            skillsDiv.className = 'col-span-4 flex justify-around mt-1 pt-1 border-t border-slate-700/50 text-[9px] font-black text-purple-400 uppercase tracking-widest';
-            skillsDiv.innerHTML = build.skills.map(s => SKILLS_DB[s]?.name.substring(0,6) || 'Auc').join(' | ');
-            container.appendChild(skillsDiv);
+        container.appendChild(div);
+    });
 
-            document.getElementById(winTextId).innerText = winRate.toFixed(1) + '%';
-            document.getElementById(winTextId + '-bar').style.width = winRate + '%';
-        }
+    // Skills UI
+    const skillsDiv = document.createElement('div');
+    skillsDiv.className = 'col-span-4 flex justify-around mt-1 pt-1 border-t border-slate-700/50 text-[9px] font-black text-purple-400 uppercase tracking-widest';
+    skillsDiv.innerHTML = build.skills.map(s => SKILLS_DB[s]?.name.substring(0, 6) || 'Auc').join(' | ');
+    container.appendChild(skillsDiv);
 
-        function updateTopBuilds(build, winRate) {
-            topBuilds.push({ rolls: [...build.rolls], skills: [...build.skills], winRate: winRate });
-            topBuilds.sort((a, b) => b.winRate - a.winRate);
-            let unique = [];
-            let seen = new Set();
-            for (let b of topBuilds) {
-                let key = b.rolls.join(',') + '|' + b.skills.join(',');
-                if (!seen.has(key)) { unique.push(b); seen.add(key); }
-                if (unique.length >= 5) break;
-            }
-            topBuilds = unique;
+    document.getElementById(winTextId).innerText = winRate.toFixed(1) + '%';
+    document.getElementById(winTextId + '-bar').style.width = winRate + '%';
+}
 
-            if (topBuilds.length > 0) {
-                const best = topBuilds[0];
-                benchBest = best;
-                updateBenchStatsUI('bench-best-stats', best, best.winRate, 'bench-best-win');
-                document.getElementById('apply-bench-btn').classList.remove('hidden');
+function updateTopBuilds(build, winRate) {
+    topBuilds.push({ rolls: [...build.rolls], skills: [...build.skills], winRate: winRate });
+    topBuilds.sort((a, b) => b.winRate - a.winRate);
+    let unique = [];
+    let seen = new Set();
+    for (let b of topBuilds) {
+        let key = b.rolls.join(',') + '|' + b.skills.join(',');
+        if (!seen.has(key)) { unique.push(b); seen.add(key); }
+        if (unique.length >= 5) break;
+    }
+    topBuilds = unique;
 
-                const hofEl = document.getElementById('bench-hof');
-                hofEl.innerHTML = topBuilds.map((b, i) => `
+    if (topBuilds.length > 0) {
+        const best = topBuilds[0];
+        benchBest = best;
+        updateBenchStatsUI('bench-best-stats', best, best.winRate, 'bench-best-win');
+        document.getElementById('apply-bench-btn').classList.remove('hidden');
+
+        const hofEl = document.getElementById('bench-hof');
+        hofEl.innerHTML = topBuilds.map((b, i) => `
                     <div class="p-2 rounded-xl bg-slate-900/50 border border-slate-800 text-[10px]">
                         <div class="flex justify-between font-black mb-1">
                             <span class="text-slate-500">#${i + 1}</span>
                             <span class="text-indigo-400">${b.winRate.toFixed(1)}%</span>
                         </div>
                         <div class="text-[8px] text-slate-600 truncate mb-1">${b.rolls.join('·')}</div>
-                        <div class="text-[8px] text-purple-400 truncate">${b.skills.map(s => SKILLS_DB[s]?.name.substring(0,4)).join('·')}</div>
+                        <div class="text-[8px] text-purple-400 truncate">${b.skills.map(s => SKILLS_DB[s]?.name.substring(0, 4)).join('·')}</div>
                     </div>
                 `).join('');
-            }
-        }
+    }
+}
+
+function applyBestBuild() {
+    if (!benchBest) return;
+    const powerMult = getNum('bench-roll-power') / 100;
+    const rollVals = getRollValues(powerMult, modes.p1.range);
+    benchStatsOrder.forEach((key, i) => {
+        const input = document.getElementById('p1-' + key);
+        if (input) input.value = (benchBest.rolls[i] * rollVals[key]).toFixed(2);
+    });
+    for (let i = 0; i < 3; i++) {
+        let sel = document.getElementById(`p1-skill${i + 1}-id`);
+        if (sel) sel.value = benchBest.skills[i];
+    }
+    saveAndCalc();
+    alert("Meilleur build (stats + compétences) appliqué !");
+}
+
+// --- POLYVALENT BENCHMARK MODULE ---
+let polyRunning = false;
+let polyGauntlet = { cac: [], dist: [] };
+let polyBestCac = null;
+let polyBestDist = null;
+
+let gauntletRunning = false;
+
+function toggleGauntletGeneration() {
+    gauntletRunning = !gauntletRunning;
+    const btn = document.getElementById('gauntlet-btn');
+    const text = document.getElementById('gauntlet-btn-text');
+    const icon = document.getElementById('gauntlet-btn-icon');
+
+    if (gauntletRunning) {
+        // Reset à zéro à chaque démarrage
+        polyGauntlet = { cac: [], dist: [] };
+        updateGauntletUI();
+        document.getElementById('poly-gauntlet-cac-status').innerText = "0/5 Trouvés (0% max)";
+        document.getElementById('poly-gauntlet-dist-status').innerText = "0/5 Trouvés (0% max)";
         
-        function applyBestBuild() {
-            if (!benchBest) return;
-            const powerMult = getNum('bench-roll-power') / 100;
-            const rollVals = getRollValues(powerMult, modes.p1.range);
-            benchStatsOrder.forEach((key, i) => {
-                const input = document.getElementById('p1-' + key);
-                if (input) input.value = (benchBest.rolls[i] * rollVals[key]).toFixed(2);
-            });
-            for(let i=0; i<3; i++) {
-                let sel = document.getElementById(`p1-skill${i+1}-id`);
-                if(sel) sel.value = benchBest.skills[i];
+        btn.classList.replace('bg-slate-700', 'bg-red-600');
+        btn.classList.replace('hover:bg-slate-600', 'hover:bg-red-500');
+        text.innerText = "Arrêter Recherche Gauntlet";
+        icon.classList.add('animate-pulse');
+        runGauntletLoop();
+    } else {
+        btn.classList.replace('bg-red-600', 'bg-slate-700');
+        btn.classList.replace('hover:bg-red-500', 'hover:bg-slate-600');
+        text.innerText = "Démarrer Recherche Gauntlet";
+        icon.classList.remove('animate-pulse');
+    }
+}
+
+async function runGauntletLoop() {
+    const statusEl = document.getElementById('poly-status');
+    statusEl.innerText = "🌀 Génération du Gauntlet en cours (Recherche infinie)...";
+    statusEl.style.color = "#3b82f6";
+
+    if (!polyGauntlet.cac) polyGauntlet.cac = [];
+    if (!polyGauntlet.dist) polyGauntlet.dist = [];
+    updateGauntletUI();
+
+    const archetypes = ['cac', 'dist'];
+    let currentArchIdx = 0;
+
+    while (gauntletRunning) {
+        const g = getGlobalSettings();
+        const p2Opponent = getCombatEntity('p2', g);
+        if (p2Opponent.skills) p2Opponent.skills = p2Opponent.skills.map(s => ({ ...s, nextCastTime: s.cd, activeBuffEnd: 0, dotEnd: 0, lastDotTick: 0 }));
+
+        let arch = archetypes[currentArchIdx];
+        currentArchIdx = (currentArchIdx + 1) % archetypes.length;
+
+        const list = (arch === 'cac') ? polyGauntlet.cac : polyGauntlet.dist;
+        const statusListEl = document.getElementById(`poly-gauntlet-${arch}-status`);
+
+        let bestCandidate = null;
+        let bestWinRate = -1;
+
+        // Test d'un petit batch pour l'itération
+        let jetPond = getNum('poly-jet-gauntlet') / 100;
+        for (let i = 0; i < 20; i++) {
+            let candidate;
+            if (list.length > 0 && Math.random() < 0.6) {
+                candidate = mutateRolls(list[Math.floor(Math.random() * list.length)].build, 2);
+            } else {
+                candidate = generateRandomBuild(24, arch);
             }
-            saveAndCalc();
-            alert("Meilleur build (stats + compétences) appliqué !");
+
+            const p1Entity = buildEntityFromRolls('p1', candidate, arch, jetPond);
+            let winRate = simulateCombatBatch(p1Entity, p2Opponent, 100);
+
+            if (winRate > bestWinRate) {
+                bestCandidate = candidate;
+                bestWinRate = winRate;
+            }
         }
+
+        if (bestCandidate) {
+            let isDifferent = true;
+            let mostSimilarIdx = -1;
+            let minDiff = 999;
+
+            for (let i = 0; i < list.length; i++) {
+                let existing = list[i].build;
+                let diff = 0;
+                for (let j = 0; j < bestCandidate.rolls.length; j++) {
+                    diff += Math.abs(bestCandidate.rolls[j] - existing.rolls[j]);
+                }
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    mostSimilarIdx = i;
+                }
+            }
+
+            if (minDiff < 14) isDifferent = false;
+
+            if (isDifferent) {
+                if (list.length < 5) {
+                    list.push({ build: bestCandidate, winRate: bestWinRate });
+                } else if (bestWinRate > list[list.length - 1].winRate) {
+                    list[list.length - 1] = { build: bestCandidate, winRate: bestWinRate };
+                }
+            } else if (mostSimilarIdx !== -1) {
+                if (list.length < 5 && minDiff > 0) {
+                    // Si on a de la place, on accepte le build même s'il est similaire (pour boucher les trous)
+                    list.push({ build: bestCandidate, winRate: bestWinRate });
+                } else if (bestWinRate > list[mostSimilarIdx].winRate) {
+                    // Liste pleine : on écrase le build similaire s'il est meilleur
+                    list[mostSimilarIdx] = { build: bestCandidate, winRate: bestWinRate };
+                }
+            }
+            list.sort((a,b) => b.winRate - a.winRate);
+
+            let maxWr = list.length > 0 ? list[0].winRate.toFixed(0) : 0;
+            statusListEl.innerText = `${list.length}/5 Trouvés (${maxWr}% max)`;
+            updateGauntletUI();
+        }
+
+        await new Promise(r => setTimeout(r, 5));
+    }
+
+    if (polyGauntlet.cac.length >= 5 && polyGauntlet.dist.length >= 5) {
+        statusEl.innerText = "✅ Recherche Gauntlet arrêtée. Vous pouvez lancer le Poly-Bench.";
+        statusEl.style.color = "#10b981";
+    } else {
+        statusEl.innerText = "⏸️ Recherche Gauntlet en pause (incomplet).";
+        statusEl.style.color = "#f59e0b";
+    }
+}
+
+function updateGauntletUI() {
+    ['cac', 'dist'].forEach(arch => {
+        const list = polyGauntlet[arch];
+        const container = document.getElementById(`poly-gauntlet-${arch}-list`);
+        container.innerHTML = '';
+        for (let i = 0; i < 5; i++) {
+            const card = document.createElement('div');
+            card.className = `p-2 rounded-xl border flex flex-col justify-between transition-all duration-300 ${i < list.length ? (arch === 'cac' ? 'bg-indigo-900/30 border-indigo-500/30' : 'bg-fuchsia-900/30 border-fuchsia-500/30') : 'bg-slate-800 border-slate-700/50 opacity-50'}`;
+
+            if (i < list.length) {
+                let item = list[i];
+                card.innerHTML = `
+                            <div class="flex justify-between font-black mb-1">
+                                <span class="text-[9px] text-slate-400">#${i + 1}</span>
+                                <span class="text-[10px] ${arch === 'cac' ? 'text-indigo-400' : 'text-fuchsia-400'}">${item.winRate.toFixed(1)}%</span>
+                            </div>
+                            <div class="text-[8px] text-slate-500 truncate mb-1 tracking-widest">${item.build.rolls.join('·')}</div>
+                            <div class="text-[7px] text-white/70 truncate flex gap-1">${item.build.skills.map(s => '<span class="bg-slate-800 px-1 rounded">' + (SKILLS_DB[s]?.name.substring(0, 4) || 'Auc') + '</span>').join('')}</div>
+                        `;
+            } else {
+                card.innerHTML = `<div class="text-[10px] text-slate-600 font-bold italic text-center py-2">Recherche...</div>`;
+            }
+            container.appendChild(card);
+        }
+    });
+}
+
+function togglePolyBenchmark() {
+    if (polyGauntlet.cac.length < 5 || polyGauntlet.dist.length < 5) {
+        alert("Veuillez d'abord générer le Gauntlet complet (5 CAC + 5 DIST).");
+        return;
+    }
+
+    polyRunning = !polyRunning;
+    const btn = document.getElementById('poly-btn');
+    const text = document.getElementById('poly-btn-text');
+    const icon = document.getElementById('poly-btn-icon');
+
+    if (polyRunning) {
+        // Reset à zéro à chaque démarrage
+        polyBestCac = null;
+        polyBestDist = null;
+        updatePolyBestUI('cac', null);
+        updatePolyBestUI('dist', null);
+        document.getElementById('poly-count').innerText = "0 builds analysés";
+        document.getElementById('poly-last-found').innerText = "Dernière trouvaille: aucune";
+        
+        btn.classList.replace('bg-emerald-600', 'bg-red-600');
+        btn.classList.replace('hover:bg-emerald-500', 'hover:bg-red-500');
+        text.innerText = "Arrêter Poly-Bench";
+        icon.classList.add('animate-pulse');
+        runPolyBenchmarkLoop();
+    } else {
+        btn.classList.replace('bg-red-600', 'bg-emerald-600');
+        btn.classList.replace('hover:bg-red-500', 'hover:bg-emerald-500');
+        text.innerText = "Lancer Poly-Bench";
+        icon.classList.remove('animate-pulse');
+    }
+}
+
+async function runPolyBenchmarkLoop() {
+    let testedCount = 0;
+    const statusEl = document.getElementById('poly-status');
+    const progressEl = document.getElementById('poly-progress-bar');
+
+    // On alterne entre chercher le meilleur CAC et le meilleur DIST contre le Gauntlet global
+    const goalTypes = ['cac', 'dist'];
+    let currentGoalIdx = 0;
+
+    while (polyRunning) {
+        testedCount++;
+        document.getElementById('poly-count').innerText = `${testedCount} builds analysés`;
+
+        let goalType = goalTypes[currentGoalIdx];
+        currentGoalIdx = (currentGoalIdx + 1) % goalTypes.length;
+
+        statusEl.innerText = `Analyse de Robustesse [${goalType.toUpperCase()}]...`;
+
+        // Générer un candidat (soit random, soit mutation du meilleur actuel)
+        let bestSoFar = (goalType === 'cac') ? polyBestCac : polyBestDist;
+        let candidate;
+        if (bestSoFar && Math.random() < 0.7) {
+            candidate = mutateRolls(bestSoFar, 2);
+        } else {
+            candidate = generateRandomBuild(24);
+        }
+
+        // Test contre TOUS les builds du Gauntlet (10 simulations au total)
+        const powerScale = getNum('poly-power-scale') / 100;
+        let jetPondCandidat = getNum('poly-jet-candidat') / 100;
+        let jetPondGauntlet = getNum('poly-jet-gauntlet') / 100;
+
+        let winRates = [];
+        // Contre les 5 CAC
+        for (let gObj of polyGauntlet.cac) {
+            winRates.push(runOneOnOneSim(candidate, gObj.build, goalType, 'cac', powerScale, jetPondCandidat, jetPondGauntlet));
+        }
+        // Contre les 5 DIST
+        for (let gObj of polyGauntlet.dist) {
+            winRates.push(runOneOnOneSim(candidate, gObj.build, goalType, 'dist', powerScale, jetPondCandidat, jetPondGauntlet));
+        }
+
+        let avgWinRate = winRates.reduce((a, b) => a + b, 0) / 10;
+        let minWinRate = Math.min(...winRates);
+        let maxWinRate = Math.max(...winRates);
+        let score = (avgWinRate * 0.5) + (minWinRate * 0.3) + (maxWinRate * 0.2);
+
+        // Update UI et Best
+        let foundNew = false;
+        if (goalType === 'cac') {
+            if (!polyBestCac || score > polyBestCac.score) {
+                polyBestCac = { ...candidate, score: score, avgWinRate, minWinRate, maxWinRate };
+                updatePolyBestUI('cac', polyBestCac);
+                foundNew = true;
+            }
+        } else {
+            if (!polyBestDist || score > polyBestDist.score) {
+                polyBestDist = { ...candidate, score: score, avgWinRate, minWinRate, maxWinRate };
+                updatePolyBestUI('dist', polyBestDist);
+                foundNew = true;
+            }
+        }
+
+        if (foundNew) {
+            document.getElementById('poly-last-found').innerText = `Dernière trouvaille: à l'instant (Cycle ${testedCount})`;
+            document.getElementById('poly-last-found').classList.add('text-green-400');
+            setTimeout(() => document.getElementById('poly-last-found').classList.remove('text-green-400'), 1000);
+        }
+
+        progressEl.style.width = ((testedCount % 100) / 100 * 100) + '%';
+        await new Promise(r => setTimeout(r, 5));
+    }
+
+    statusEl.innerText = "Benchmark Polyvalent terminé.";
+}
+
+function runOneOnOneSim(candidate, opponentBuild, candidateRange, opponentRange, powerScale, jetCandidat, jetGauntlet) {
+    const p1 = buildEntityFromRolls('p1', candidate, candidateRange, jetCandidat);
+    const p2 = buildEntityFromRolls('p2', opponentBuild, opponentRange, jetGauntlet * powerScale);
+    return simulateCombatBatch(p1, p2, 100);
+}
+
+function updatePolyBestUI(type, best) {
+    const scoreEl = document.getElementById(`poly-best-score-${type}`);
+    const minEl = document.getElementById(`poly-best-min-${type}`);
+    const avgEl = document.getElementById(`poly-best-avg-${type}`);
+    const maxEl = document.getElementById(`poly-best-max-${type}`);
+    const container = document.getElementById(`poly-best-stats-${type}`);
+    const applyBtn = document.getElementById(`apply-poly-${type}`);
+
+    if (!best) {
+        scoreEl.innerText = "0.0";
+        minEl.innerText = "0%";
+        avgEl.innerText = "0%";
+        maxEl.innerText = "0%";
+        container.innerHTML = '<div class="text-center py-4 col-span-4 text-slate-600 text-[10px] uppercase font-black tracking-widest">En attente...</div>';
+        applyBtn.classList.add('hidden');
+        return;
+    }
+
+    scoreEl.innerText = best.score.toFixed(1);
+    minEl.innerText = best.minWinRate.toFixed(1) + '%';
+    avgEl.innerText = best.avgWinRate.toFixed(1) + '%';
+    maxEl.innerText = best.maxWinRate.toFixed(1) + '%';
+
+    container.innerHTML = '';
+    benchStatsOrder.forEach((key, i) => {
+        const div = document.createElement('div');
+        div.className = `flex flex-col items-center p-1 bg-slate-800/50 rounded-lg border border-slate-700/50`;
+        div.innerHTML = `<span class="text-[7px] text-slate-500 font-bold uppercase">${benchNames[key]}</span>
+                                 <span class="text-[10px] font-mono font-black ${best.rolls[i] > 0 ? (type === 'cac' ? 'text-blue-400' : 'text-red-400') : 'text-slate-700'}">${best.rolls[i]}</span>`;
+        container.appendChild(div);
+    });
+    applyBtn.classList.remove('hidden');
+}
+
+function applyPolyBuild(type) {
+    const best = (type === 'cac') ? polyBestCac : polyBestDist;
+    if (!best) return;
+    // Forcer le mode de combat
+    setRange('p1', type);
+    // Appliquer les stats avec la puissance choisie
+    const jetCandidat = getNum('poly-jet-candidat') / 100;
+    const rollVals = getRollValues(jetCandidat, type);
+    benchStatsOrder.forEach((key, i) => {
+        const input = document.getElementById('p1-' + key);
+        if (input) input.value = (best.rolls[i] * rollVals[key]).toFixed(2);
+    });
+    // Appliquer les compétences
+    for (let i = 0; i < 3; i++) {
+        let sel = document.getElementById(`p1-skill${i + 1}-id`);
+        if (sel) sel.value = best.skills[i];
+    }
+    saveAndCalc();
+    alert(`Meilleur build Polyvalent [${type.toUpperCase()}] appliqué !`);
+}

@@ -736,10 +736,10 @@
         </div>
 
         <!-- Section Benchmark (Joueur 1 uniquement) -->
-        <div id="benchmark-section" class="glass-panel p-6 mt-8 border-l-4 border-l-indigo-500">
+        <div id="benchmark-section" class="glass-panel p-6 mt-8 border-2 border-indigo-500/50 shadow-xl shadow-indigo-500/10">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                 <div>
-                    <h2 class="text-xl font-black italic text-indigo-400 tracking-tighter">BENCHMARK OPTIMISEUR (J1)
+                    <h2 class="text-xl font-black italic text-indigo-400 tracking-tighter">BENCHMARK 1v1 (OPTIMISEUR)
                     </h2>
                     <p class="text-[10px] text-slate-500 font-black uppercase tracking-widest mt-1">Trouve la
                         répartition parfaite de vos 24 jets</p>
@@ -819,6 +819,137 @@
                 <div id="bench-hof" class="grid grid-cols-1 md:grid-cols-5 gap-3">
                     <!-- Top 5 injecté ici -->
                     <div class="text-[10px] text-slate-700 italic">En attente de builds...</div>
+                </div>
+            </div>
+
+            <!-- === BENCHMARK POLYVALENT PARFAIT === -->
+            <div class="mt-12 p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl relative overflow-hidden" id="poly-section">
+                <!-- Déco de fond -->
+                <div class="absolute -top-24 -right-24 w-64 h-64 bg-fuchsia-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                
+                <div class="flex justify-between items-end border-b border-slate-800 pb-4 mb-6 relative">
+                    <div>
+                        <h2 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-indigo-400">
+                            Bench Polyvalent Parfait
+                        </h2>
+                        <p class="text-[11px] text-slate-500 font-medium mt-1">
+                            Phase 1 : Trouver 10 adversaires d'élite (Gauntlet) • Phase 2 : Trouver le meilleur contreur universel.
+                        </p>
+                    </div>
+                    <div id="poly-status" class="text-sm font-black text-slate-400">En attente...</div>
+                </div>
+
+                <!-- Phase 1 : Gauntlet -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="p-4 rounded-2xl bg-slate-800/50 border border-slate-700/50">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gauntlet Melee (CAC)</span>
+                            <span id="poly-gauntlet-cac-status" class="text-[10px] font-mono text-fuchsia-400">0/5 Trouvés</span>
+                        </div>
+                        <div id="poly-gauntlet-cac-list" class="flex flex-col gap-2"></div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-800/50 border border-slate-700/50">
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gauntlet Distance</span>
+                            <span id="poly-gauntlet-dist-status" class="text-[10px] font-mono text-fuchsia-400">0/5 Trouvés</span>
+                        </div>
+                        <div id="poly-gauntlet-dist-list" class="flex flex-col gap-2"></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-4 p-4 bg-slate-800/30 rounded-2xl border border-slate-700/50 mb-6">
+                    <div class="flex flex-wrap gap-4 items-center justify-between">
+                        <button id="gauntlet-btn" onclick="toggleGauntletGeneration()"
+                            class="px-6 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-black text-xs uppercase transition-all shadow-lg flex items-center gap-2">
+                            <span id="gauntlet-btn-icon" class="w-2 h-2 rounded-full bg-white"></span>
+                            <span id="gauntlet-btn-text">Démarrer Recherche Gauntlet</span>
+                        </button>
+                        <div class="flex gap-4">
+                            <div class="input-group w-32">
+                                <label class="label-text">Jets Gauntlet %</label>
+                                <input type="number" id="poly-jet-gauntlet" value="80" class="input-field persist">
+                            </div>
+                            <div class="input-group w-32">
+                                <label class="label-text">Jets Candidat %</label>
+                                <input type="number" id="poly-jet-candidat" value="80" class="input-field persist">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-[10px] text-slate-500">
+                        Laissez tourner la recherche de l'élite pour trouver les builds adverses les plus forts. Arrêtez-la quand vous êtes satisfait (peut tourner des heures).
+                    </div>
+                </div>
+
+
+
+                <!-- Phase 2 : Poly-Bench -->
+                <div class="flex gap-4 items-center justify-between p-4 bg-fuchsia-500/10 rounded-2xl border border-fuchsia-500/20 mb-6">
+                    <div class="flex gap-4 items-center">
+                        <button id="poly-btn" onclick="togglePolyBenchmark()"
+                            class="px-6 py-3 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-black text-xs uppercase transition-all shadow-lg shadow-fuchsia-500/20 flex items-center gap-2">
+                            <span id="poly-btn-icon" class="w-2 h-2 rounded-full bg-white"></span>
+                            <span id="poly-btn-text">Lancer Poly-Bench</span>
+                        </button>
+                        
+                        <div class="input-group w-32">
+                            <label class="label-text">Scaling Adversaire %</label>
+                            <input type="number" id="poly-power-scale" value="100" class="input-field persist">
+                        </div>
+                    </div>
+                    
+                    <div class="w-1/3 flex flex-col items-end">
+                        <div class="flex justify-between w-full mb-1">
+                            <span class="text-[9px] font-black text-fuchsia-400 uppercase tracking-widest">Recherche en cours...</span>
+                            <span id="poly-count" class="text-[9px] font-mono text-fuchsia-400">0 analysés</span>
+                        </div>
+                        <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mb-1">
+                            <div id="poly-progress-bar" class="h-full bg-fuchsia-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <div class="text-[8px] text-slate-500 font-mono" id="poly-last-found">Dernière trouvaille: -</div>
+                    </div>
+                </div>
+
+                <!-- Résultats Poly-Bench -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Meilleur CAC -->
+                    <div class="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/20 flex flex-col justify-between">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-[10px] font-black text-indigo-400 uppercase tracking-widest mt-1">🏆 Contreur Melee</span>
+                            <div class="text-right">
+                                <span class="text-[9px] text-slate-500 font-bold block uppercase tracking-widest">Score Global</span>
+                                <span id="poly-best-score-cac" class="text-2xl font-black text-indigo-400">0.0</span>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 text-[10px] mb-4 bg-slate-900/50 p-2 rounded-xl border border-slate-700/50">
+                            <div class="flex-1 text-center border-r border-slate-700/50"><div class="text-slate-500 text-[8px] uppercase font-bold">Pire</div><div id="poly-best-min-cac" class="text-red-400 font-black">0%</div></div>
+                            <div class="flex-1 text-center border-r border-slate-700/50"><div class="text-slate-500 text-[8px] uppercase font-bold">Moyenne</div><div id="poly-best-avg-cac" class="text-blue-400 font-black">0%</div></div>
+                            <div class="flex-1 text-center"><div class="text-slate-500 text-[8px] uppercase font-bold">Meilleur</div><div id="poly-best-max-cac" class="text-green-400 font-black">0%</div></div>
+                        </div>
+                        <div id="poly-best-stats-cac" class="grid grid-cols-4 gap-2 mb-4">
+                            <div class="text-center py-4 col-span-4 text-slate-600 text-[10px] uppercase font-black tracking-widest">En attente...</div>
+                        </div>
+                        <button id="apply-poly-cac" onclick="applyPolyBuild('cac')" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs uppercase transition-all hidden shadow-lg">Appliquer Ce Build</button>
+                    </div>
+
+                    <!-- Meilleur DIST -->
+                    <div class="p-4 rounded-2xl bg-fuchsia-500/5 border border-fuchsia-500/20 flex flex-col justify-between">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-[10px] font-black text-fuchsia-400 uppercase tracking-widest mt-1">🏆 Contreur Distance</span>
+                            <div class="text-right">
+                                <span class="text-[9px] text-slate-500 font-bold block uppercase tracking-widest">Score Global</span>
+                                <span id="poly-best-score-dist" class="text-2xl font-black text-fuchsia-400">0.0</span>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 text-[10px] mb-4 bg-slate-900/50 p-2 rounded-xl border border-slate-700/50">
+                            <div class="flex-1 text-center border-r border-slate-700/50"><div class="text-slate-500 text-[8px] uppercase font-bold">Pire</div><div id="poly-best-min-dist" class="text-red-400 font-black">0%</div></div>
+                            <div class="flex-1 text-center border-r border-slate-700/50"><div class="text-slate-500 text-[8px] uppercase font-bold">Moyenne</div><div id="poly-best-avg-dist" class="text-blue-400 font-black">0%</div></div>
+                            <div class="flex-1 text-center"><div class="text-slate-500 text-[8px] uppercase font-bold">Meilleur</div><div id="poly-best-max-dist" class="text-green-400 font-black">0%</div></div>
+                        </div>
+                        <div id="poly-best-stats-dist" class="grid grid-cols-4 gap-2 mb-4">
+                            <div class="text-center py-4 col-span-4 text-slate-600 text-[10px] uppercase font-black tracking-widest">En attente...</div>
+                        </div>
+                        <button id="apply-poly-dist" onclick="applyPolyBuild('dist')" class="w-full py-3 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-black text-xs uppercase transition-all hidden shadow-lg">Appliquer Ce Build</button>
+                    </div>
                 </div>
             </div>
         </div>
