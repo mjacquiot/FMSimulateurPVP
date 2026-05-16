@@ -167,7 +167,7 @@ function computeTheoretics(s) {
     const t_norm = (s.windup + s.recovery) / spd + s.fixedInt;
     const t_extra_double = s.doubleDelay / spd;
 
-    // Probabilités de double coup (Bridé à 100%)
+    // Probabilités de double coup (Bridé à 100% au total - MAJ 2026-05-15)
     const p_double = Math.min(1.0, s.dc);
     const avg_hits = 1 + p_double;
     const t_avg = t_norm + (p_double * t_extra_double);
@@ -257,6 +257,21 @@ function loadSaved() {
     if (raw) {
         const data = JSON.parse(raw);
         applyConfig(data);
+        
+        // MAJ FORCÉE: Si l'utilisateur a de vieilles valeurs sauvegardées pour les rolls,
+        // on les force aux nouvelles limites du patch (DC: 20, DCC: 80).
+        let updated = false;
+        let elDc = document.getElementById('g-roll-dc');
+        if (elDc && parseFloat(elDc.value) > 20) {
+            elDc.value = 20;
+            updated = true;
+        }
+        let elDcc = document.getElementById('g-roll-dcc');
+        if (elDcc && parseFloat(elDcc.value) > 80) {
+            elDcc.value = 80;
+            updated = true;
+        }
+        if (updated) saveAndCalc();
     } else {
         // Init tiers on first load
         onTierChange('p1');
@@ -318,16 +333,16 @@ const SKILLS_DB = {
     'berserk': { name: 'Berserk', dmg: 2015, hp: 0, cd: 8, dur: 10 },
     'cannonbarrage': { name: 'CannonBarrage', dmg: 2015, hp: 0, cd: 5, dur: 0 },
     'shuriken': { name: 'Shuriken', dmg: 2015, hp: 0, cd: 4, dur: 0 },
-    'buff': { name: 'Buff', dmg: 10625, hp: 84995, cd: 8, dur: 10 },
-    'rainofarrows': { name: 'RainOfArrows', dmg: 106242, hp: 0, cd: 10, dur: 0 },
-    'thorns': { name: 'Thorns', dmg: 21759, hp: 0, cd: 5, dur: 0 },
+    'buff': { name: 'Buff', dmg: 21250, hp: 169990, cd: 8, dur: 10 },
+    'rainofarrows': { name: 'RainOfArrows', dmg: 212484, hp: 0, cd: 10, dur: 0 },
+    'thorns': { name: 'Thorns', dmg: 43518, hp: 0, cd: 5, dur: 0 },
     'bomb': { name: 'Bomb', dmg: 944376, hp: 0, cd: 6, dur: 0 },
     'meteorite': { name: 'Meteorite', dmg: 1573959, hp: 0, cd: 9, dur: 0 },
     'morale': { name: 'Morale', dmg: 201467, hp: 1611734, cd: 8, dur: 10 },
     'lightning': { name: 'Lightning', dmg: 3399751, hp: 0, cd: 3, dur: 0 },
     'stampede': { name: 'Stampede', dmg: 3399751, hp: 0, cd: 20, dur: 0 },
     'worm': { name: 'Worm', dmg: 6799502, hp: 0, cd: 8, dur: 0 },
-    'drone': { name: 'Drone', dmg: 23609384, hp: 0, cd: 8, dur: 8 },
+    'drone': { name: 'Drone', dmg: 23609384, hp: 0, cd: 8, dur: 10 },
     'highermorale': { name: 'HigherMorale', dmg: 9791283, hp: 78330269, cd: 8, dur: 8 },
     'straferun': { name: 'StrafeRun', dmg: 21758408, hp: 0, cd: 10, dur: 0 }
 };
@@ -707,7 +722,7 @@ async function runBenchmarkLoop() {
 
     let p1Tier = parseInt(document.getElementById('p1-tier')?.value || '6');
     let tierSkills = SKILL_TIERS[p1Tier] || SKILL_TIERS[6];
-    let currentBuild = { rolls: [0, 3, 8, 8, 0, 2, 3, 0, 0, 0, 0], skills: [...tierSkills] };
+    let currentBuild = { rolls: [0, 5, 7, 7, 0, 2, 3, 0, 0, 0, 0], skills: [...tierSkills] };
 
     const statusEl = document.getElementById('bench-status');
     const progressEl = document.getElementById('bench-cycle-progress');
@@ -786,10 +801,10 @@ function generateRandomBuild(totalPoints, arch) {
             idx = Math.floor(Math.random() * numStats);
         }
 
-        let max = (idx === 1) ? 3 : 12;
+        let max = (idx === 1) ? 5 : 12;
         // Logique de base : DCC inutile sans CC
-        if (idx === 3 && rolls[2] === 0) {
-            idx = 2; // On met dans le CC à la place
+        if (idx === 2 && rolls[3] === 0) {
+            idx = 3; // On met dans le CC à la place
         }
 
         if (rolls[idx] < max) {
@@ -820,7 +835,7 @@ function mutateRolls(build, intensity = 1) {
 
         let toCandidates = newRolls.map((v, idx) => {
             if (idx >= numStats) return -1;
-            let max = (idx === 1) ? 3 : 12;
+            let max = (idx === 1) ? 5 : 12;
             return v < max ? idx : -1;
         }).filter(idx => idx !== -1);
 
@@ -839,7 +854,6 @@ function mutateRolls(build, intensity = 1) {
     }
 
     if (newRolls[2] > 0 && newRolls[3] === 0) { newRolls[3] = 1; newRolls[2]--; }
-    else if (newRolls[3] > 0 && newRolls[2] === 0) { newRolls[2] = 1; newRolls[3]--; }
 
     return { rolls: newRolls, skills: newSkills };
 }
@@ -1102,7 +1116,7 @@ async function runGauntletLoop() {
 
     while (gauntletRunning) {
         const g = getGlobalSettings();
-        const p2Opponent = getCombatEntity('p2', g);
+        const p2Opponent = getCombatEntity('p1', g);
         if (p2Opponent.skills) p2Opponent.skills = p2Opponent.skills.map(s => ({ ...s, nextCastTime: s.cd, activeBuffEnd: 0, dotEnd: 0, lastDotTick: 0 }));
 
         let arch = archetypes[currentArchIdx];
@@ -1324,7 +1338,8 @@ async function runPolyBenchmarkLoop() {
 
 function runOneOnOneSim(candidate, opponentBuild, candidateRange, opponentRange, powerScale, jetCandidat, jetGauntlet) {
     const p1 = buildEntityFromRolls('p1', candidate, candidateRange, jetCandidat);
-    const p2 = buildEntityFromRolls('p2', opponentBuild, opponentRange, jetGauntlet * powerScale);
+    // On utilise les stats de base de P1 pour l'adversaire également (égalité parfaite des chances)
+    const p2 = buildEntityFromRolls('p1', opponentBuild, opponentRange, jetGauntlet * powerScale);
     return simulateCombatBatch(p1, p2, 100);
 }
 
@@ -1382,3 +1397,269 @@ function applyPolyBuild(type) {
     saveAndCalc();
     alert(`Meilleur build Polyvalent [${type.toUpperCase()}] appliqué !`);
 }
+
+// --- CLAN WAR MODULE ---
+function renderClanWarUI() {
+    const container = document.getElementById('clan-war-configurators');
+    if (!container) return;
+    let html = '';
+    let tierOptions = '';
+    for(let i=1; i<=6; i++) {
+        tierOptions += `<option value="${i}" ${i===6?'selected':''}>Tier ${i}</option>`;
+    }
+
+    for (let i = 1; i <= 50; i++) {
+        html += `
+        <div class="p-3 bg-slate-900/80 border border-slate-700/50 rounded-xl">
+            <div class="flex justify-between items-center mb-2">
+                <input type="text" id="cw-${i}-name" placeholder="Joueur ${i} (Laissez vide pour ignorer)" class="w-full bg-slate-800 text-white text-xs font-bold p-2 rounded border border-slate-600 focus:border-yellow-500 outline-none persist" oninput="saveAndCalc()">
+            </div>
+            <div class="grid grid-cols-4 gap-1 text-[9px]">
+                <div class="col-span-2 flex items-center justify-between bg-slate-800 p-1 rounded">
+                    <span class="text-slate-400">Type</span>
+                    <select id="cw-${i}-range" class="bg-slate-700 text-white rounded outline-none persist" onchange="saveAndCalc()">
+                        <option value="cac">CAC</option>
+                        <option value="dist">DIST</option>
+                    </select>
+                </div>
+                <div class="col-span-2 flex items-center justify-between bg-slate-800 p-1 rounded">
+                    <span class="text-slate-400">Ascension</span>
+                    <select id="cw-${i}-ascension" class="bg-slate-700 text-white rounded outline-none persist w-12" onchange="saveAndCalc()">
+                        <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                    </select>
+                </div>
+                <div class="col-span-4 flex items-center justify-between bg-slate-800 p-1 rounded">
+                    <span class="text-slate-400">Tier Skills</span>
+                    <select id="cw-${i}-tier" class="bg-slate-700 text-white rounded outline-none persist" onchange="saveAndCalc()">
+                        ${tierOptions}
+                    </select>
+                </div>
+
+                <div class="bg-slate-800 p-1 rounded col-span-2">
+                    <label class="block text-slate-500">Dégâts Totaux</label>
+                    <div class="flex">
+                        <input type="number" id="cw-${i}-direct-dmg" value="60" class="w-full bg-transparent text-white persist outline-none" oninput="saveAndCalc()">
+                        <select id="cw-${i}-direct-dmg-unit" class="bg-slate-700 text-white text-[9px] rounded outline-none persist ml-1" onchange="saveAndCalc()">
+                            <option value="1"> </option>
+                            <option value="1000">K</option>
+                            <option value="1000000">M</option>
+                            <option value="1000000000">B</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-slate-800 p-1 rounded col-span-2">
+                    <label class="block text-slate-500">PV Totaux</label>
+                    <div class="flex">
+                        <input type="number" id="cw-${i}-direct-hp" value="1200" class="w-full bg-transparent text-white persist outline-none" oninput="saveAndCalc()">
+                        <select id="cw-${i}-direct-hp-unit" class="bg-slate-700 text-white text-[9px] rounded outline-none persist ml-1" onchange="saveAndCalc()">
+                            <option value="1"> </option>
+                            <option value="1000">K</option>
+                            <option value="1000000">M</option>
+                            <option value="1000000000">B</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">CC %</label><input type="number" id="cw-${i}-ccc" value="80" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Dgt CC %</label><input type="number" id="cw-${i}-dcc" value="400" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Bloc %</label><input type="number" id="cw-${i}-block" value="10" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Vol Vie %</label><input type="number" id="cw-${i}-ls" value="20" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                
+                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Dbl Ch. %</label><input type="number" id="cw-${i}-dc" value="100" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Vit Attq %</label><input type="number" id="cw-${i}-pvit" value="80" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Regen %</label><input type="number" id="cw-${i}-regen" value="0" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">% Dgt Comp</label><input type="number" id="cw-${i}-sdmg" value="0" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                
+                <div class="bg-slate-800 p-1 rounded col-span-2"><label class="block text-slate-500">% Reduc CD</label><input type="number" id="cw-${i}-scdr" value="0" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+            </div>
+        </div>
+        `;
+    }
+    container.innerHTML = html;
+}
+
+function toggleClanWarUI() {
+    const el = document.getElementById('g-show-clan-war');
+    const isEnabled = el ? el.checked : false;
+    const section = document.getElementById('clan-war-section');
+    if (section) {
+        if (isEnabled) section.classList.remove('hidden');
+        else section.classList.add('hidden');
+    }
+}
+
+function getClanPlayerEntity(index, globalSettings) {
+    const type = document.getElementById(`cw-${index}-range`).value;
+    const stats = {
+        name: document.getElementById(`cw-${index}-name`).value.trim(),
+        windup: type === 'cac' ? globalSettings.cacWindup : globalSettings.distWindup,
+        recovery: type === 'cac' ? globalSettings.cacRecovery : globalSettings.distRecovery,
+        fixedInt: type === 'cac' ? globalSettings.cacFixed : globalSettings.distFixed,
+        doubleDelay: type === 'cac' ? globalSettings.cacDouble : globalSettings.distDouble,
+        pvit: getNum(`cw-${index}-pvit`) / 100,
+        ccc: getNum(`cw-${index}-ccc`) / 100,
+        dcc: getNum(`cw-${index}-dcc`) / 100,
+        block: getNum(`cw-${index}-block`) / 100,
+        ls: getNum(`cw-${index}-ls`) / 100,
+        dc: getNum(`cw-${index}-dc`) / 100,
+        rangeType: type,
+        range: type === 'cac' ? globalSettings.rangeCac : globalSettings.rangeDist,
+        regen: getUseRegen() ? getNum(`cw-${index}-regen`) / 100 : 0
+    };
+
+    stats.baseDmg = getNum(`cw-${index}-direct-dmg`);
+    stats.hpTotal = getNum(`cw-${index}-direct-hp`);
+
+    stats.regenPerSec = stats.hpTotal * stats.regen;
+
+    let ascLevel = parseInt(document.getElementById(`cw-${index}-ascension`)?.value || '0');
+    let ascMult = ASCENSION_MULTS[ascLevel] || 1;
+    let sdmg = getNum(`cw-${index}-sdmg`) / 100;
+    let scdr = getNum(`cw-${index}-scdr`) / 100;
+
+    let tier = parseInt(document.getElementById(`cw-${index}-tier`).value);
+    let skillKeys = SKILL_TIERS[tier] || SKILL_TIERS[6];
+
+    stats.skills = [];
+    if (getUseSkills()) {
+        for (let i = 0; i < 3; i++) {
+            let skillId = skillKeys[i];
+            if (skillId !== 'none' && SKILLS_DB[skillId]) {
+                let sbase = SKILLS_DB[skillId];
+                let isDot = sbase.dur > 0 && sbase.dmg > 0;
+                stats.skills.push({
+                    id: skillId,
+                    name: sbase.name,
+                    cd: sbase.cd * (1 - scdr),
+                    dur: sbase.dur,
+                    dmg: sbase.dmg * ascMult * (1 + sdmg),
+                    hp: sbase.hp * ascMult,
+                    isDot: isDot,
+                    nextCastTime: 3,
+                    activeBuffEnd: 0,
+                    dotEnd: 0,
+                    lastDotTick: 0
+                });
+            }
+        }
+    }
+
+    const maxHp = stats.hpTotal * globalSettings.hpMult;
+    const spd = 1 + stats.pvit;
+    return {
+        ...stats,
+        hp: maxHp,
+        maxHp: maxHp,
+        pos: 0,
+        nextAttackTime: 0,
+        spellUsed: false,
+        lastRegenTick: 0,
+        tNorm: (stats.windup + stats.recovery) / spd + stats.fixedInt,
+        tExtraDouble: stats.doubleDelay / spd
+    };
+}
+
+async function runClanTournament() {
+    const btn = document.getElementById('cw-run-btn-text');
+    btn.innerText = "Tournoi en cours...";
+    document.getElementById('cw-progress-container').classList.remove('hidden');
+    document.getElementById('cw-results-section').classList.add('hidden');
+    
+    const g = getGlobalSettings();
+    let players = [];
+    for (let i = 1; i <= 50; i++) {
+        const nameEl = document.getElementById(`cw-${i}-name`);
+        if (nameEl && nameEl.value.trim()) {
+            let p = getClanPlayerEntity(i, g);
+            p.cwIndex = i;
+            p.score = 0;
+            p.matches = 0;
+            p.wins = 0;
+            players.push(p);
+        }
+    }
+
+    if (players.length < 2) {
+        alert("Il faut au moins 2 joueurs nommés pour lancer un tournoi.");
+        btn.innerText = "Lancer le Tournoi";
+        document.getElementById('cw-progress-container').classList.add('hidden');
+        return;
+    }
+
+    let matchups = [];
+    for (let i = 0; i < players.length; i++) {
+        for (let j = i + 1; j < players.length; j++) {
+            matchups.push({ p1: players[i], p2: players[j] });
+        }
+    }
+
+    const totalMatchups = matchups.length;
+    let completedMatchups = 0;
+
+    const progressText = document.getElementById('cw-progress-text');
+    const progressCount = document.getElementById('cw-progress-count');
+    const progressBar = document.getElementById('cw-progress-bar');
+
+    for (let m of matchups) {
+        const sims = 1000;
+        let winRateP1 = simulateCombatBatch(m.p1, m.p2, sims);
+        let winRateP2 = 100 - winRateP1;
+
+        m.p1.matches++;
+        m.p2.matches++;
+        m.p1.score += winRateP1; 
+        m.p2.score += winRateP2;
+        
+        if(winRateP1 > 50) m.p1.wins++;
+        else if (winRateP2 > 50) m.p2.wins++;
+
+        completedMatchups++;
+        progressText.innerText = `${m.p1.name} vs ${m.p2.name}`;
+        progressCount.innerText = `${completedMatchups}/${totalMatchups}`;
+        progressBar.style.width = ((completedMatchups / totalMatchups) * 100) + '%';
+        
+        if (completedMatchups % 3 === 0) {
+            await new Promise(r => setTimeout(r, 10)); // allow UI update
+        }
+    }
+
+    players.sort((a, b) => b.score - a.score);
+
+    let lbHtml = '';
+    players.forEach((p, index) => {
+        let avgWinRate = (p.score / p.matches);
+        let color = index === 0 ? 'text-yellow-400' : (index === 1 ? 'text-slate-300' : (index === 2 ? 'text-amber-600' : 'text-slate-500'));
+        lbHtml += `
+            <div class="flex justify-between items-center bg-slate-900/50 p-3 rounded-xl border border-slate-700/50">
+                <div class="flex items-center gap-4">
+                    <span class="text-xl font-black ${color}">#${index + 1}</span>
+                    <span class="text-sm font-bold text-white">${p.name}</span>
+                    <span class="text-[10px] text-slate-500 uppercase">(${p.rangeType.toUpperCase()})</span>
+                </div>
+                <div class="text-right">
+                    <div class="text-lg font-black ${color}">${avgWinRate.toFixed(1)}% Win Rate Moyen</div>
+                    <div class="text-[10px] text-slate-400">${p.wins} Adversaires Vaincus (${p.matches} matchs)</div>
+                </div>
+            </div>
+        `;
+    });
+
+    document.getElementById('cw-leaderboard').innerHTML = lbHtml;
+    const resultsSec = document.getElementById('cw-results-section');
+    resultsSec.classList.remove('hidden');
+    document.getElementById('cw-progress-container').classList.add('hidden');
+    btn.innerText = "Lancer le Tournoi";
+    
+    // Scroll to results
+    resultsSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Render the 50 configurators synchronously so they are in DOM before loadSaved()
+renderClanWarUI();
+
+// Redefine window.onload to ensure toggleClanWarUI is called after loading saved data
+const origOnLoad = window.onload;
+window.onload = () => {
+    if (origOnLoad) origOnLoad();
+    toggleClanWarUI();
+};
