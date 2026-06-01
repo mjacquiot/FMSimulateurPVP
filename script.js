@@ -77,7 +77,7 @@ function getPlayerStats(prefix) {
         pvit: getNum(prefix + '-pvit') / 100,
         ccc: getNum(prefix + '-ccc') / 100,
         dcc: getNum(prefix + '-dcc') / 100,
-        block: getNum(prefix + '-block') / 100,
+        block: getUseBlock() ? getNum(prefix + '-block') / 100 : 0,
         ls: getNum(prefix + '-ls') / 100,
         dc: getNum(prefix + '-dc') / 100,
         range: type === 'cac' ? global.rangeCac : global.rangeDist,
@@ -246,6 +246,7 @@ function saveAndCalc() {
         else data[el.id] = el.value;
     });
     localStorage.setItem('forge_master_v4', JSON.stringify(data));
+    toggleFeatureUI();
     const p1 = getPlayerStats('p1');
     const p2 = getPlayerStats('p2');
     updateUI('p1', computeTheoretics(p1));
@@ -779,31 +780,47 @@ async function runBenchmarkLoop() {
 
 
 
+function getMaxRolls(idx) {
+    if (idx === 4 && !getUseBlock()) return 0;
+    if (idx === 10 && !getUseRegen()) return 0;
+    if ((idx === 8 || idx === 9) && !getUseSkills()) return 0;
+    return (idx === 1) ? 5 : 12;
+}
+
 function generateRandomBuild(totalPoints, arch) {
     const numStats = 11;
     const rolls = new Array(numStats).fill(0);
     
+    let enabledIndices = [];
+    for (let i = 0; i < numStats; i++) {
+        if (getMaxRolls(i) > 0) enabledIndices.push(i);
+    }
+
     // Pour garantir des builds performants mais 100% aléatoires,
     // on choisit 3 à 4 stats "focus" au hasard pour spécialiser le build.
     let focusStats = [];
-    let numFocus = 3 + Math.floor(Math.random() * 2);
+    let numFocus = Math.min(enabledIndices.length, 3 + Math.floor(Math.random() * 2));
     while(focusStats.length < numFocus) {
-        let idx = Math.floor(Math.random() * numStats);
+        let idx = enabledIndices[Math.floor(Math.random() * enabledIndices.length)];
         if (!focusStats.includes(idx)) focusStats.push(idx);
     }
 
     let remaining = totalPoints;
-    while (remaining > 0) {
+    let attempts = 0;
+    while (remaining > 0 && attempts < 1000) {
+        attempts++;
         let idx;
-        if (Math.random() < 0.85) {
+        if (Math.random() < 0.85 && focusStats.length > 0) {
             idx = focusStats[Math.floor(Math.random() * focusStats.length)];
+        } else if (enabledIndices.length > 0) {
+            idx = enabledIndices[Math.floor(Math.random() * enabledIndices.length)];
         } else {
-            idx = Math.floor(Math.random() * numStats);
+            break;
         }
 
-        let max = (idx === 1) ? 5 : 12;
+        let max = getMaxRolls(idx);
         // Logique de base : DCC inutile sans CC
-        if (idx === 2 && rolls[3] === 0) {
+        if (idx === 2 && rolls[3] === 0 && getMaxRolls(3) > 0) {
             idx = 3; // On met dans le CC à la place
         }
 
@@ -824,7 +841,7 @@ function generateRandomBuild(totalPoints, arch) {
 function mutateRolls(build, intensity = 1) {
     let newRolls = [...build.rolls];
     let newSkills = [...build.skills];
-    let numStats = 11;
+    const numStats = 11;
 
     for (let i = 0; i < intensity; i++) {
         let fromCandidates = newRolls.map((v, idx) => (v > 0 && idx < numStats) ? idx : -1).filter(idx => idx !== -1);
@@ -835,7 +852,7 @@ function mutateRolls(build, intensity = 1) {
 
         let toCandidates = newRolls.map((v, idx) => {
             if (idx >= numStats) return -1;
-            let max = (idx === 1) ? 5 : 12;
+            let max = getMaxRolls(idx);
             return v < max ? idx : -1;
         }).filter(idx => idx !== -1);
 
@@ -853,7 +870,7 @@ function mutateRolls(build, intensity = 1) {
         }
     }
 
-    if (newRolls[2] > 0 && newRolls[3] === 0) { newRolls[3] = 1; newRolls[2]--; }
+    if (newRolls[2] > 0 && newRolls[3] === 0 && getMaxRolls(3) > 0) { newRolls[3] = 1; newRolls[2]--; }
 
     return { rolls: newRolls, skills: newSkills };
 }
@@ -1001,8 +1018,16 @@ function updateBenchStatsUI(containerId, build, winRate, winTextId) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
 
+    const useSkills = getUseSkills();
+    const useRegen = getUseRegen();
+    const useBlock = getUseBlock();
+
     // Stats UI
     benchStatsOrder.forEach((key, i) => {
+        if (key === 'block' && !useBlock) return;
+        if (key === 'regen' && !useRegen) return;
+        if ((key === 'sdmg' || key === 'scdr') && !useSkills) return;
+
         const div = document.createElement('div');
         div.className = 'flex flex-col items-center p-1 bg-slate-800/50 rounded-lg border border-slate-700/50';
         div.innerHTML = `<span class="text-[8px] text-slate-500 font-bold uppercase">${benchNames[key]}</span>
@@ -1011,10 +1036,12 @@ function updateBenchStatsUI(containerId, build, winRate, winTextId) {
     });
 
     // Skills UI
-    const skillsDiv = document.createElement('div');
-    skillsDiv.className = 'col-span-4 flex justify-around mt-1 pt-1 border-t border-slate-700/50 text-[9px] font-black text-purple-400 uppercase tracking-widest';
-    skillsDiv.innerHTML = build.skills.map(s => SKILLS_DB[s]?.name.substring(0, 6) || 'Auc').join(' | ');
-    container.appendChild(skillsDiv);
+    if (useSkills) {
+        const skillsDiv = document.createElement('div');
+        skillsDiv.className = 'col-span-4 flex justify-around mt-1 pt-1 border-t border-slate-700/50 text-[9px] font-black text-purple-400 uppercase tracking-widest';
+        skillsDiv.innerHTML = build.skills.map(s => SKILLS_DB[s]?.name.substring(0, 6) || 'Auc').join(' | ');
+        container.appendChild(skillsDiv);
+    }
 
     document.getElementById(winTextId).innerText = winRate.toFixed(1) + '%';
     document.getElementById(winTextId + '-bar').style.width = winRate + '%';
@@ -1205,19 +1232,21 @@ function updateGauntletUI() {
         const list = polyGauntlet[arch];
         const container = document.getElementById(`poly-gauntlet-${arch}-list`);
         container.innerHTML = '';
+        const useSkills = getUseSkills();
         for (let i = 0; i < 5; i++) {
             const card = document.createElement('div');
             card.className = `p-2 rounded-xl border flex flex-col justify-between transition-all duration-300 ${i < list.length ? (arch === 'cac' ? 'bg-indigo-900/30 border-indigo-500/30' : 'bg-fuchsia-900/30 border-fuchsia-500/30') : 'bg-slate-800 border-slate-700/50 opacity-50'}`;
 
             if (i < list.length) {
                 let item = list[i];
+                let skillsHTML = useSkills ? `<div class="text-[7px] text-white/70 truncate flex gap-1">${item.build.skills.map(s => '<span class="bg-slate-800 px-1 rounded">' + (SKILLS_DB[s]?.name.substring(0, 4) || 'Auc') + '</span>').join('')}</div>` : '';
                 card.innerHTML = `
                             <div class="flex justify-between font-black mb-1">
                                 <span class="text-[9px] text-slate-400">#${i + 1}</span>
                                 <span class="text-[10px] ${arch === 'cac' ? 'text-indigo-400' : 'text-fuchsia-400'}">${item.winRate.toFixed(1)}%</span>
                             </div>
                             <div class="text-[8px] text-slate-500 truncate mb-1 tracking-widest">${item.build.rolls.join('·')}</div>
-                            <div class="text-[7px] text-white/70 truncate flex gap-1">${item.build.skills.map(s => '<span class="bg-slate-800 px-1 rounded">' + (SKILLS_DB[s]?.name.substring(0, 4) || 'Auc') + '</span>').join('')}</div>
+                            ${skillsHTML}
                         `;
             } else {
                 card.innerHTML = `<div class="text-[10px] text-slate-600 font-bold italic text-center py-2">Recherche...</div>`;
@@ -1367,7 +1396,16 @@ function updatePolyBestUI(type, best) {
     maxEl.innerText = best.maxWinRate.toFixed(1) + '%';
 
     container.innerHTML = '';
+    
+    const useSkills = getUseSkills();
+    const useRegen = getUseRegen();
+    const useBlock = getUseBlock();
+
     benchStatsOrder.forEach((key, i) => {
+        if (key === 'block' && !useBlock) return;
+        if (key === 'regen' && !useRegen) return;
+        if ((key === 'sdmg' || key === 'scdr') && !useSkills) return;
+
         const div = document.createElement('div');
         div.className = `flex flex-col items-center p-1 bg-slate-800/50 rounded-lg border border-slate-700/50`;
         div.innerHTML = `<span class="text-[7px] text-slate-500 font-bold uppercase">${benchNames[key]}</span>
@@ -1422,13 +1460,13 @@ function renderClanWarUI() {
                         <option value="dist">DIST</option>
                     </select>
                 </div>
-                <div class="col-span-2 flex items-center justify-between bg-slate-800 p-1 rounded">
+                <div class="col-span-2 flex items-center justify-between bg-slate-800 p-1 rounded cw-skills-group">
                     <span class="text-slate-400">Ascension</span>
                     <select id="cw-${i}-ascension" class="bg-slate-700 text-white rounded outline-none persist w-12" onchange="saveAndCalc()">
                         <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option>
                     </select>
                 </div>
-                <div class="col-span-4 flex items-center justify-between bg-slate-800 p-1 rounded">
+                <div class="col-span-4 flex items-center justify-between bg-slate-800 p-1 rounded cw-skills-group">
                     <span class="text-slate-400">Tier Skills</span>
                     <select id="cw-${i}-tier" class="bg-slate-700 text-white rounded outline-none persist" onchange="saveAndCalc()">
                         ${tierOptions}
@@ -1462,15 +1500,15 @@ function renderClanWarUI() {
                 
                 <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">CC %</label><input type="number" id="cw-${i}-ccc" value="80" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
                 <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Dgt CC %</label><input type="number" id="cw-${i}-dcc" value="400" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
-                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Bloc %</label><input type="number" id="cw-${i}-block" value="10" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded cw-block-group"><label class="block text-slate-500">Bloc %</label><input type="number" id="cw-${i}-block" value="10" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
                 <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Vol Vie %</label><input type="number" id="cw-${i}-ls" value="20" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
                 
                 <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Dbl Ch. %</label><input type="number" id="cw-${i}-dc" value="100" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
                 <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Vit Attq %</label><input type="number" id="cw-${i}-pvit" value="80" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
-                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">Regen %</label><input type="number" id="cw-${i}-regen" value="0" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
-                <div class="bg-slate-800 p-1 rounded"><label class="block text-slate-500">% Dgt Comp</label><input type="number" id="cw-${i}-sdmg" value="0" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded cw-regen-group"><label class="block text-slate-500">Regen %</label><input type="number" id="cw-${i}-regen" value="0" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded cw-skills-group"><label class="block text-slate-500">% Dgt Comp</label><input type="number" id="cw-${i}-sdmg" value="0" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
                 
-                <div class="bg-slate-800 p-1 rounded col-span-2"><label class="block text-slate-500">% Reduc CD</label><input type="number" id="cw-${i}-scdr" value="0" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
+                <div class="bg-slate-800 p-1 rounded col-span-2 cw-skills-group"><label class="block text-slate-500">% Reduc CD</label><input type="number" id="cw-${i}-scdr" value="0" class="w-full bg-transparent text-white persist" oninput="saveAndCalc()"></div>
             </div>
         </div>
         `;
@@ -1486,6 +1524,7 @@ function toggleClanWarUI() {
         if (isEnabled) section.classList.remove('hidden');
         else section.classList.add('hidden');
     }
+    toggleFeatureUI();
 }
 
 function getClanPlayerEntity(index, globalSettings) {
@@ -1499,7 +1538,7 @@ function getClanPlayerEntity(index, globalSettings) {
         pvit: getNum(`cw-${index}-pvit`) / 100,
         ccc: getNum(`cw-${index}-ccc`) / 100,
         dcc: getNum(`cw-${index}-dcc`) / 100,
-        block: getNum(`cw-${index}-block`) / 100,
+        block: getUseBlock() ? getNum(`cw-${index}-block`) / 100 : 0,
         ls: getNum(`cw-${index}-ls`) / 100,
         dc: getNum(`cw-${index}-dc`) / 100,
         rangeType: type,
@@ -1663,3 +1702,68 @@ window.onload = () => {
     if (origOnLoad) origOnLoad();
     toggleClanWarUI();
 };
+
+function getUseBlock() {
+    const el = document.getElementById('g-use-block');
+    return el ? el.checked : false;
+}
+
+function copyPlayer1Stats() {
+    // 1. Copy range mode
+    modes.p2.range = modes.p1.range;
+    document.getElementById('p2-range-cac').classList.toggle('active', modes.p2.range === 'cac');
+    document.getElementById('p2-range-dist').classList.toggle('active', modes.p2.range === 'dist');
+
+    // 2. Copy DMG & HP modes
+    modes.p2.dmg = modes.p1.dmg;
+    modes.p2.hp = modes.p1.hp;
+    setMode('p2', 'dmg', modes.p2.dmg);
+    setMode('p2', 'hp', modes.p2.hp);
+
+    // 3. Copy other inputs/selects by ID mapping p1 to p2
+    const fieldsToCopy = [
+        'ccc', 'dcc', 'block', 'ls', 'dc', 'pvit',
+        'base', 'base-unit', 'pdegat', 'direct-dmg', 'direct-dmg-unit',
+        'ascension', 'tier', 'sdmg', 'scdr',
+        'skill1-id', 'skill2-id', 'skill3-id',
+        'hp', 'hp-unit', 'php', 'direct-hp', 'direct-hp-unit', 'regen'
+    ];
+
+    fieldsToCopy.forEach(field => {
+        const p1El = document.getElementById(`p1-${field}`);
+        const p2El = document.getElementById(`p2-${field}`);
+        if (p1El && p2El) {
+            p2El.value = p1El.value;
+        }
+    });
+
+    // 4. Trigger tier skills populate for player 2
+    onTierChange('p2');
+
+    // 5. Save and recalculate
+}
+
+function toggleFeatureUI() {
+    const useSkills = getUseSkills();
+    const useRegen = getUseRegen();
+    const useBlock = getUseBlock();
+
+    // 1. Skills visibility
+    document.getElementById('p1-skills-section')?.classList.toggle('hidden', !useSkills);
+    document.getElementById('p2-skills-section')?.classList.toggle('hidden', !useSkills);
+    document.getElementById('g-roll-sdmg-group')?.classList.toggle('hidden', !useSkills);
+    document.getElementById('g-roll-scdr-group')?.classList.toggle('hidden', !useSkills);
+    document.querySelectorAll('.cw-skills-group').forEach(el => el.classList.toggle('hidden', !useSkills));
+
+    // 2. Regen visibility
+    document.getElementById('p1-regen-group')?.classList.toggle('hidden', !useRegen);
+    document.getElementById('p2-regen-group')?.classList.toggle('hidden', !useRegen);
+    document.getElementById('g-roll-regen-group')?.classList.toggle('hidden', !useRegen);
+    document.querySelectorAll('.cw-regen-group').forEach(el => el.classList.toggle('hidden', !useRegen));
+
+    // 3. Block visibility
+    document.getElementById('p1-block-group')?.classList.toggle('hidden', !useBlock);
+    document.getElementById('p2-block-group')?.classList.toggle('hidden', !useBlock);
+    document.getElementById('g-roll-block-group')?.classList.toggle('hidden', !useBlock);
+    document.querySelectorAll('.cw-block-group').forEach(el => el.classList.toggle('hidden', !useBlock));
+}

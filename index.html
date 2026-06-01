@@ -91,18 +91,24 @@
                         Simulation</h3>
                     <div class="space-y-2">
                         <label class="flex items-center gap-2 cursor-pointer group">
-                            <input type="checkbox" id="g-use-skills" class="accent-emerald-500 w-4 h-4 persist" checked
+                            <input type="checkbox" id="g-use-skills" class="accent-emerald-500 w-4 h-4 persist"
                                 onchange="saveAndCalc()">
                             <span
                                 class="text-xs font-bold text-slate-300 group-hover:text-white transition-colors">Inclure
                                 les Compétences</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer group">
-                            <input type="checkbox" id="g-use-regen" class="accent-emerald-500 w-4 h-4 persist" checked
+                            <input type="checkbox" id="g-use-regen" class="accent-emerald-500 w-4 h-4 persist"
                                 onchange="saveAndCalc()">
                             <span
                                 class="text-xs font-bold text-slate-300 group-hover:text-white transition-colors">Inclure
                                 la Régénération de Santé</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer group">
+                            <input type="checkbox" id="g-use-block" class="accent-emerald-500 w-4 h-4 persist"
+                                onchange="saveAndCalc()">
+                            <span
+                                class="text-xs font-bold text-slate-300 group-hover:text-white transition-colors">Inclure le Blocage</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer group">
                             <input type="checkbox" id="g-show-clan-war" class="accent-emerald-500 w-4 h-4 persist"
@@ -223,7 +229,7 @@
                                     onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
@@ -235,7 +241,7 @@
                                     onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
@@ -258,7 +264,7 @@
                             <label class="label-text">Dégât CC % <span class="text-yellow-500">(Max Stat)</span></label>
                             <input type="number" id="g-roll-dcc" value="80" class="input-field persist" oninput="saveAndCalc()">
                         </div>
-                        <div class="input-group">
+                        <div id="g-roll-block-group" class="input-group">
                             <label class="label-text">Chance Bloc %</label>
                             <input type="number" id="g-roll-block" value="5" class="input-field persist" oninput="saveAndCalc()">
                         </div>
@@ -286,15 +292,15 @@
                             <label class="label-text">Dégât DIST %</label>
                             <input type="number" id="g-roll-pdegat-dist" value="15" class="input-field persist" oninput="saveAndCalc()">
                         </div>
-                        <div class="input-group">
+                        <div id="g-roll-sdmg-group" class="input-group">
                             <label class="label-text">Dégâts Comp. %</label>
                             <input type="number" id="g-roll-sdmg" value="30" class="input-field persist" oninput="saveAndCalc()">
                         </div>
-                        <div class="input-group">
+                        <div id="g-roll-scdr-group" class="input-group">
                             <label class="label-text">Réduc. CD %</label>
                             <input type="number" id="g-roll-scdr" value="5" class="input-field persist" oninput="saveAndCalc()">
                         </div>
-                        <div class="input-group">
+                        <div id="g-roll-regen-group" class="input-group">
                             <label class="label-text">Regen Santé %</label>
                             <input type="number" id="g-roll-regen" value="4" class="input-field persist" oninput="saveAndCalc()">
                         </div>
@@ -382,17 +388,17 @@
 
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                     <div class="input-group"><label class="label-text">Chance CC %</label><input type="number"
-                            id="p1-ccc" value="86" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p1-ccc" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                     <div class="input-group"><label class="label-text">Dégat CC %</label><input type="number"
-                            id="p1-dcc" value="490" class="input-field persist" oninput="saveAndCalc()"></div>
-                    <div class="input-group"><label class="label-text">Chance Bloc %</label><input type="number"
-                            id="p1-block" value="10" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p1-dcc" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
+                    <div id="p1-block-group" class="input-group"><label class="label-text">Chance Bloc %</label><input type="number"
+                            id="p1-block" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                     <div class="input-group"><label class="label-text">Vol de Vie %</label><input type="number"
-                            id="p1-ls" value="19" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p1-ls" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                     <div class="input-group"><label class="label-text">Double Chance %</label><input type="number"
-                            id="p1-dc" value="100" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p1-dc" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                     <div class="input-group"><label class="label-text">Vit Attq %</label><input type="number"
-                            id="p1-pvit" value="80" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p1-pvit" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                 </div>
 
                 <!-- Dégâts Section -->
@@ -409,25 +415,25 @@
                     </div>
                     <div class="grid grid-cols-3 gap-2">
                         <div class="input-group"><label class="label-text">Base</label>
-                            <div class="flex gap-1"><input type="number" id="p1-base" value="19.8" step="0.1"
+                            <div class="flex gap-1"><input type="number" id="p1-base" value="0" step="0.1"
                                     class="input-field persist w-full" oninput="saveAndCalc()"><select id="p1-base-unit"
                                     class="input-field persist w-14 p-1 text-center" onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
                         <div class="input-group"><label class="label-text">% Dégat Tot.</label><input type="number"
-                                id="p1-pdegat" value="220" class="input-field persist" oninput="saveAndCalc()"></div>
+                                id="p1-pdegat" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                         <div class="input-group"><label class="label-text">Dégat Direct</label>
-                            <div class="flex gap-1"><input type="number" id="p1-direct-dmg" value="63.36"
+                            <div class="flex gap-1"><input type="number" id="p1-direct-dmg" value="0"
                                     class="input-field persist w-full" oninput="saveAndCalc()"><select
                                     id="p1-direct-dmg-unit" class="input-field persist w-14 p-1 text-center"
                                     onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
@@ -436,7 +442,7 @@
 
 
                 <!-- Compétences & Régénération Section -->
-                <div class="mb-4 p-3 bg-slate-900/50 rounded-xl border border-purple-500/30">
+                <div id="p1-skills-section" class="mb-4 p-3 bg-slate-900/50 rounded-xl border border-purple-500/30">
                     <div class="flex justify-between items-center mb-2">
                         <span class="text-[10px] font-black text-purple-400 uppercase tracking-widest">Compétences &
                             Régénération</span>
@@ -501,29 +507,29 @@
                     </div>
                     <div class="grid grid-cols-4 gap-2">
                         <div class="input-group"><label class="label-text">PV Base</label>
-                            <div class="flex gap-1"><input type="number" id="p1-hp" value="1000"
+                            <div class="flex gap-1"><input type="number" id="p1-hp" value="0"
                                     class="input-field persist w-full" oninput="saveAndCalc()"><select id="p1-hp-unit"
                                     class="input-field persist w-14 p-1 text-center" onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
                         <div class="input-group"><label class="label-text">% PV</label><input type="number" id="p1-php"
-                                value="18.3" step="0.1" class="input-field persist" oninput="saveAndCalc()"></div>
+                                value="0" step="0.1" class="input-field persist" oninput="saveAndCalc()"></div>
                         <div class="input-group"><label class="label-text">PV Totaux</label>
-                            <div class="flex gap-1"><input type="number" id="p1-direct-hp" value="1183"
+                            <div class="flex gap-1"><input type="number" id="p1-direct-hp" value="0"
                                     class="input-field persist w-full" oninput="saveAndCalc()"><select
                                     id="p1-direct-hp-unit" class="input-field persist w-14 p-1 text-center"
                                     onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
-                        <div class="input-group">
+                        <div id="p1-regen-group" class="input-group">
                             <label class="label-text text-green-400">Regen Santé %</label>
                             <input type="number" id="p1-regen" value="0" min="0" max="72" step="0.1"
                                 class="input-field persist" oninput="saveAndCalc()">
@@ -557,7 +563,12 @@
             <!-- Player 2 -->
             <div class="glass-panel p-6 border-t-4 border-t-red-500">
                 <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-xl font-black text-white italic uppercase">Joueur 2</h2>
+                    <div class="flex items-center gap-3">
+                        <h2 class="text-xl font-black text-white italic uppercase">Joueur 2</h2>
+                        <button onclick="copyPlayer1Stats()" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-md text-[10px] font-bold uppercase transition-all flex items-center gap-1 border border-slate-700">
+                            Copier J1
+                        </button>
+                    </div>
                     <div class="input-group w-32">
                         <label class="label-text">Type Combat</label>
                         <div class="range-toggle">
@@ -570,17 +581,17 @@
 
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                     <div class="input-group"><label class="label-text">Chance CC %</label><input type="number"
-                            id="p2-ccc" value="50" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p2-ccc" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                     <div class="input-group"><label class="label-text">Dégat CC %</label><input type="number"
-                            id="p2-dcc" value="400" class="input-field persist" oninput="saveAndCalc()"></div>
-                    <div class="input-group"><label class="label-text">Chance Bloc %</label><input type="number"
-                            id="p2-block" value="15" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p2-dcc" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
+                    <div id="p2-block-group" class="input-group"><label class="label-text">Chance Bloc %</label><input type="number"
+                            id="p2-block" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                     <div class="input-group"><label class="label-text">Vol de Vie %</label><input type="number"
-                            id="p2-ls" value="10" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p2-ls" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                     <div class="input-group"><label class="label-text">Double Chance %</label><input type="number"
-                            id="p2-dc" value="50" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p2-dc" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                     <div class="input-group"><label class="label-text">Vit Attq %</label><input type="number"
-                            id="p2-pvit" value="80" class="input-field persist" oninput="saveAndCalc()"></div>
+                            id="p2-pvit" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                 </div>
 
                 <!-- Dégâts Section -->
@@ -597,25 +608,25 @@
                     </div>
                     <div class="grid grid-cols-3 gap-2">
                         <div class="input-group"><label class="label-text">Base</label>
-                            <div class="flex gap-1"><input type="number" id="p2-base" value="19.8" step="0.1"
+                            <div class="flex gap-1"><input type="number" id="p2-base" value="0" step="0.1"
                                     class="input-field persist w-full" oninput="saveAndCalc()"><select id="p2-base-unit"
                                     class="input-field persist w-14 p-1 text-center" onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
                         <div class="input-group"><label class="label-text">% Dégat Tot.</label><input type="number"
-                                id="p2-pdegat" value="200" class="input-field persist" oninput="saveAndCalc()"></div>
+                                id="p2-pdegat" value="0" class="input-field persist" oninput="saveAndCalc()"></div>
                         <div class="input-group"><label class="label-text">Dégat Direct</label>
-                            <div class="flex gap-1"><input type="number" id="p2-direct-dmg" value="59.4"
+                            <div class="flex gap-1"><input type="number" id="p2-direct-dmg" value="0"
                                     class="input-field persist w-full" oninput="saveAndCalc()"><select
                                     id="p2-direct-dmg-unit" class="input-field persist w-14 p-1 text-center"
                                     onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
@@ -623,7 +634,7 @@
                 </div>
 
                 <!-- Compétences & Régénération Section P2 -->
-                <div class="mb-4 p-3 bg-slate-900/50 rounded-xl border border-purple-500/30">
+                <div id="p2-skills-section" class="mb-4 p-3 bg-slate-900/50 rounded-xl border border-purple-500/30">
                     <div class="flex justify-between items-center mb-2">
                         <span class="text-[10px] font-black text-purple-400 uppercase tracking-widest">Compétences &
                             Régénération</span>
@@ -686,29 +697,29 @@
                     </div>
                     <div class="grid grid-cols-4 gap-2">
                         <div class="input-group"><label class="label-text">PV Base</label>
-                            <div class="flex gap-1"><input type="number" id="p2-hp" value="1000"
+                            <div class="flex gap-1"><input type="number" id="p2-hp" value="0"
                                     class="input-field persist w-full" oninput="saveAndCalc()"><select id="p2-hp-unit"
                                     class="input-field persist w-14 p-1 text-center" onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
                         <div class="input-group"><label class="label-text">% PV</label><input type="number" id="p2-php"
                                 value="0" step="0.1" class="input-field persist" oninput="saveAndCalc()"></div>
                         <div class="input-group"><label class="label-text">PV Totaux</label>
-                            <div class="flex gap-1"><input type="number" id="p2-direct-hp" value="1000"
+                            <div class="flex gap-1"><input type="number" id="p2-direct-hp" value="0"
                                     class="input-field persist w-full" oninput="saveAndCalc()"><select
                                     id="p2-direct-hp-unit" class="input-field persist w-14 p-1 text-center"
                                     onchange="saveAndCalc()">
                                     <option value="1"> </option>
                                     <option value="1000">K</option>
-                                    <option value="1000000">M</option>
+                                    <option value="1000000" selected>M</option>
                                     <option value="1000000000">B</option>
                                 </select></div>
                         </div>
-                        <div class="input-group">
+                        <div id="p2-regen-group" class="input-group">
                             <label class="label-text text-green-400">Regen Santé %</label>
                             <input type="number" id="p2-regen" value="0" min="0" max="72" step="0.1"
                                 class="input-field persist" oninput="saveAndCalc()">
