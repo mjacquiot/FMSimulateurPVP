@@ -76,7 +76,12 @@ export function resolveFighter(
     (1 + styleDmgPct / 100);
 
   // HP (global hpMult = 5 in PvP, validated on live game)
-  const hpBeforeMult = input.hpBase * (1 + effectivePct.hpPct / 100);
+  // If hpBase comes from the in-game sheet where % PV is already applied, strip input.hpPct first
+  // so % PV is never double-counted (and fairy bonus % PV can still stack cleanly if any).
+  const rawHpBase = input.hpIncludesPct
+    ? input.hpBase / (1 + Math.max(0, input.hpPct) / 100)
+    : input.hpBase;
+  const hpBeforeMult = rawHpBase * (1 + effectivePct.hpPct / 100);
   const maxHp = Math.max(1, hpBeforeMult * settings.hpMult);
   const regenPerSec = settings.useRegen
     ? hpBeforeMult * (effectivePct.regenPct / 100)

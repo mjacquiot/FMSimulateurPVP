@@ -586,4 +586,38 @@ describe('DES combat simulator rules', () => {
     const batch = simulateBatch(f, f, settings, 1000, 42);
     expect(Math.abs(batch.winRate1 - batch.winRate2)).toBeLessThan(8);
   });
+
+  it('prevents double-counting hpPct when hpIncludesPct is true and applies fairy % PV delta cleanly', () => {
+    const settings = createDefaultGlobalSettings('arena');
+    const base = createDefaultPlayerInput('cac');
+    base.hpBase = 115e12;
+    base.hpPct = 109;
+    base.hpIncludesPct = true;
+    base.fairyId = 'none';
+
+    const resolved = resolveFighter(base, settings);
+    expect(resolved.hpBeforeMult).toBeCloseTo(115e12, -2);
+    expect(resolved.maxHp).toBeCloseTo(115e12 * settings.hpMult, -2);
+
+    // Custom fairy adds +50% PV on top of the unboosted rawHpBase
+    const withFairy = resolveFighter(
+      {
+        ...base,
+        fairyId: 'custom',
+        customFairy: {
+          id: 'custom',
+          name: 'HpTest',
+          level: 20,
+          description: 'Test',
+          sourceStat: 'hpPct',
+          stepSize: 10,
+          bonusPerStep: 5, // floor(109/10) = 10 steps => +50%
+          targetStat: 'hpPct',
+        },
+      },
+      settings
+    );
+    const rawHp = 115e12 / 2.09;
+    expect(withFairy.hpBeforeMult).toBeCloseTo(rawHp * (1 + (109 + 50) / 100), -2);
+  });
 });

@@ -1,3 +1,4 @@
+import { SKILLS_DB } from '../data/generated';
 import { createRng } from './prng';
 import { simulateBatch } from './simulator';
 import { resolveFighter } from './stats';
@@ -5,7 +6,10 @@ import type {
   CombatStyle,
   GlobalCombatSettings,
   PlayerInput,
+  SkillSlotConfig,
 } from './types';
+
+export type OptimizerFocus = 'auto' | 'sort' | 'crit' | 'tank';
 
 export type OptimizerStatKey =
   | 'attackSpeedPct'
@@ -178,9 +182,18 @@ export function applyRollsToPlayer(
   };
 
   const styleVal = val('styleDmgPct');
+  const nextHpPct = val('hpPct');
+  const rawHpBase = base.hpIncludesPct
+    ? base.hpBase / (1 + Math.max(0, base.hpPct) / 100)
+    : base.hpBase;
+  const nextHpBase = base.hpIncludesPct
+    ? Number((rawHpBase * (1 + nextHpPct / 100)).toPrecision(12))
+    : base.hpBase;
 
   return {
     ...base,
+    hpBase: nextHpBase,
+    hpIncludesPct: base.hpIncludesPct,
     rangeType: style,
     weaponId: base.rangeType === style ? base.weaponId : null,
     attackSpeedPct: val('attackSpeedPct'),
@@ -192,7 +205,7 @@ export function applyRollsToPlayer(
     damageMultiPct: val('damageMultiPct'),
     meleeDmgPct: style === 'cac' ? styleVal : 0,
     rangedDmgPct: style === 'dist' ? styleVal : 0,
-    hpPct: val('hpPct'),
+    hpPct: nextHpPct,
     skillDmgPct: val('skillDmgPct'),
     skillCdrPct: val('skillCdrPct'),
     regenPct: val('regenPct'),
@@ -211,7 +224,8 @@ export function generateRandomAllocation(
   totalSlots: number,
   settings: GlobalCombatSettings,
   rng: () => number,
-  maxPerStat = 12
+  maxPerStat = 12,
+  focus: OptimizerFocus = 'auto'
 ): RollAllocation {
   const rolls = createEmptyAllocation();
   const enabled = OPTIMIZER_STATS.map((s) => s.key).filter(
@@ -219,20 +233,48 @@ export function generateRandomAllocation(
   );
   if (enabled.length === 0) return rolls;
 
-  const focusCount = Math.min(enabled.length, 3 + Math.floor(rng() * 3));
-  const focus: OptimizerStatKey[] = [];
-  while (focus.length < focusCount) {
-    const pick = enabled[Math.floor(rng() * enabled.length)];
-    if (!focus.includes(pick)) focus.push(pick);
+  const isEnabled = (k: OptimizerStatKey) => enabled.includes(k);
+  let focusStats: OptimizerStatKey[] = [];
+  let focusBias = 0.85;
+
+  if (focus === 'sort') {
+    const core: OptimizerStatKey[] = ['skillDmgPct', 'skillCdrPct', 'damageMultiPct'];
+    const sustain: OptimizerStatKey[] = ['hpPct', 'blockPct'];
+    focusStats = [...core, ...sustain].filter(isEnabled);
+    // Guarantee core sort stats are picked at least once when available
+    if (totalSlots >= 3) {
+      for (const k of core) {
+        if (isEnabled(k) && rolls[k] < getMaxRollsForStat(k, settings, maxPerStat)) {
+          rolls[k]++;
+        }
+      }
+    }
+    focusBias = 0.9;
+  } else if (focus === 'crit') {
+    focusStats = (
+      ['critChancePct', 'critDmgPct', 'attackSpeedPct', 'doubleChancePct', 'lifeStealPct'] as OptimizerStatKey[]
+    ).filter(isEnabled);
+    focusBias = 0.88;
+  } else if (focus === 'tank') {
+    focusStats = (
+      ['hpPct', 'lifeStealPct', 'blockPct', 'regenPct', 'styleDmgPct'] as OptimizerStatKey[]
+    ).filter(isEnabled);
+    focusBias = 0.88;
+  } else {
+    const focusCount = Math.min(enabled.length, 3 + Math.floor(rng() * 3));
+    while (focusStats.length < focusCount) {
+      const pick = enabled[Math.floor(rng() * enabled.length)];
+      if (!focusStats.includes(pick)) focusStats.push(pick);
+    }
   }
 
-  let remaining = Math.max(0, Math.floor(totalSlots));
+  let remaining = Math.max(0, Math.floor(totalSlots) - totalRolls(rolls));
   let guard = 0;
   while (remaining > 0 && guard < 2000) {
     guard++;
     let key =
-      rng() < 0.85 && focus.length > 0
-        ? focus[Math.floor(rng() * focus.length)]
+      rng() < focusBias && focusStats.length > 0
+        ? focusStats[Math.floor(rng() * focusStats.length)]
         : enabled[Math.floor(rng() * enabled.length)];
 
     if (
@@ -250,6 +292,271 @@ export function generateRandomAllocation(
     }
   }
   return rolls;
+}
+
+export function pickRandomSkillTrio(
+  maxTier: number,
+  level: number,
+  rng: () => number
+): SkillSlotConfig[] {
+  const clampedTier = Math.max(1, Math.min(9, Math.floor(maxTier)));
+  const clampedLevel = Math.max(1, Math.min(100, Math.round(level)));
+  const pool = Object.values(SKILLS_DB).filter((s) => s.tier <= clampedTier);
+  if (pool.length <= 3) {
+    return pool.map((s) => ({ id: s.id, level: clampedLevel }));
+  }
+
+  const pickWeighted = (candidates: typeof pool): (typeof pool)[number] => {
+    const weights = candidates.map((s) => s.tier * s.tier + 1);
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = rng() * total;
+    for (let i = 0; i < candidates.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return candidates[i];
+    }
+    return candidates[candidates.length - 1];
+  };
+
+  const chosen: (typeof pool)[number][] = [];
+  const used = new Set<string>();
+
+  // Favor including at least 1 buff/DoT when available
+  const buffOrDot = pool.filter((s) => s.kind !== 'instant');
+  if (buffOrDot.length > 0 && rng() < 0.8) {
+    const first = pickWeighted(buffOrDot);
+    chosen.push(first);
+    used.add(first.id);
+  }
+
+  let guard = 0;
+  while (chosen.length < 3 && guard < 100) {
+    guard++;
+    const remaining = pool.filter((s) => !used.has(s.id));
+    if (remaining.length === 0) break;
+    const pick = pickWeighted(remaining);
+    chosen.push(pick);
+    used.add(pick.id);
+  }
+
+  return chosen.map((s) => ({ id: s.id, level: clampedLevel }));
+}
+
+export function buildQuickMetaOpponents(
+  base: PlayerInput,
+  rollQuality = 1.0,
+  powerScale = 1.0
+): PlayerInput[] {
+  const makeRolls = (partial: Partial<RollAllocation>): RollAllocation => ({
+    ...createEmptyAllocation(),
+    ...partial,
+  });
+
+  const scale = Math.max(0.1, Number.isFinite(powerScale) ? powerScale : 1.0);
+  const scaledBase: PlayerInput = {
+    ...base,
+    baseDmg: base.baseDmg * scale,
+    hpBase: base.hpBase * scale,
+    skills: base.skills.map((s) => ({ ...s })),
+  };
+
+  // All 8 archetypes keep base.skills (same equipped latest skills as J1)
+  // so the comparison fairly isolates the 24 substat rolls, fairy, and style.
+  const archetypes: Array<{
+    name: string;
+    style: CombatStyle;
+    fairyId: string;
+    rolls: RollAllocation;
+  }> = [
+    {
+      name: 'CAC Crit (Lora)',
+      style: 'cac',
+      fairyId: 'lora',
+      rolls: makeRolls({ critChancePct: 6, critDmgPct: 6, attackSpeedPct: 2, doubleChancePct: 2, lifeStealPct: 2, damageMultiPct: 2, hpPct: 4 }),
+    },
+    {
+      name: 'CAC Tank (Mira)',
+      style: 'cac',
+      fairyId: 'mira',
+      rolls: makeRolls({ hpPct: 8, blockPct: 6, lifeStealPct: 2, regenPct: 4, styleDmgPct: 2, damageMultiPct: 2 }),
+    },
+    {
+      name: 'DIST Crit (Tira)',
+      style: 'dist',
+      fairyId: 'tira',
+      rolls: makeRolls({ critChancePct: 6, critDmgPct: 6, attackSpeedPct: 4, doubleChancePct: 2, lifeStealPct: 2, damageMultiPct: 2, hpPct: 2 }),
+    },
+    {
+      name: 'DIST Double (Tira)',
+      style: 'dist',
+      fairyId: 'tira',
+      rolls: makeRolls({ doubleChancePct: 5, attackSpeedPct: 5, critChancePct: 4, critDmgPct: 4, hpPct: 4, lifeStealPct: 2 }),
+    },
+    {
+      name: 'Sort Burst (Mira)',
+      style: 'dist',
+      fairyId: 'mira',
+      rolls: makeRolls({ skillDmgPct: 12, skillCdrPct: 6, damageMultiPct: 6 }),
+    },
+    {
+      name: 'Sort Sustain (Lora)',
+      style: 'cac',
+      fairyId: 'lora',
+      rolls: makeRolls({ skillDmgPct: 8, skillCdrPct: 5, damageMultiPct: 3, hpPct: 5, blockPct: 3 }),
+    },
+    {
+      name: 'Tank Bloc (Mira)',
+      style: 'cac',
+      fairyId: 'mira',
+      rolls: makeRolls({ hpPct: 9, blockPct: 7, regenPct: 4, lifeStealPct: 4 }),
+    },
+    {
+      name: 'Hybride Équilibré (Lora)',
+      style: 'dist',
+      fairyId: 'lora',
+      rolls: makeRolls({ critChancePct: 4, critDmgPct: 3, attackSpeedPct: 3, doubleChancePct: 2, lifeStealPct: 2, hpPct: 4, skillDmgPct: 3, skillCdrPct: 3 }),
+    },
+  ];
+
+  return archetypes.map((arch) => {
+    const pl = applyRollsToPlayer(scaledBase, arch.rolls, arch.style, rollQuality, arch.fairyId);
+    return {
+      ...pl,
+      name: arch.name,
+      skills: base.skills.map((s) => ({ ...s })),
+    };
+  });
+}
+
+export interface MultiTierMetaBench {
+  opponents: PlayerInput[];
+  tier100Count: number; // 8 (indices 0..7)
+  tier125Count: number; // 4 (indices 8..11)
+  tier150Count: number; // 4 (indices 12..15)
+}
+
+export interface MultiTierScoreBreakdown {
+  avg100: number;
+  min100: number;
+  avg125: number;
+  avg150: number;
+  globalScore: number;
+}
+
+const CORE_ARCHETYPE_INDICES = [0, 2, 4, 6] as const; // CAC Crit, DIST Crit, Sort Burst, Tank Bloc
+
+export function buildMultiTierMetaOpponents(
+  base: PlayerInput,
+  rollQuality = 1.0
+): MultiTierMetaBench {
+  const tier100 = buildQuickMetaOpponents(base, rollQuality, 1.0);
+  const full125 = buildQuickMetaOpponents(base, rollQuality, 1.25);
+  const full150 = buildQuickMetaOpponents(base, rollQuality, 1.5);
+
+  const tier125 = CORE_ARCHETYPE_INDICES.map((i) => ({
+    ...full125[i],
+    name: `${full125[i].name} 125%`,
+  }));
+  const tier150 = CORE_ARCHETYPE_INDICES.map((i) => ({
+    ...full150[i],
+    name: `${full150[i].name} 150%`,
+  }));
+
+  return {
+    opponents: [...tier100, ...tier125, ...tier150],
+    tier100Count: tier100.length,
+    tier125Count: tier125.length,
+    tier150Count: tier150.length,
+  };
+}
+
+export function scoreMultiTierPerOpponent(
+  perOpponent: readonly number[],
+  bench: MultiTierMetaBench
+): MultiTierScoreBreakdown {
+  const s100 = perOpponent.slice(0, bench.tier100Count);
+  const s125 = perOpponent.slice(bench.tier100Count, bench.tier100Count + bench.tier125Count);
+  const s150 = perOpponent.slice(bench.tier100Count + bench.tier125Count);
+
+  const mean = (arr: readonly number[]) =>
+    arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+
+  const avg100 = mean(s100);
+  const min100 = s100.length > 0 ? Math.min(...s100) : 0;
+  const avg125 = mean(s125);
+  const avg150 = mean(s150);
+
+  const globalScore = avg100 * 0.35 + min100 * 0.1 + avg125 * 0.3 + avg150 * 0.25;
+  return { avg100, min100, avg125, avg150, globalScore };
+}
+
+export const STRESS_TEST_TIERS = [1.0, 1.2, 1.4, 1.6, 1.8, 2.0] as const;
+
+export function buildStressTestOpponents(
+  base: PlayerInput,
+  rollQuality = 1.0
+): {
+  tiers: readonly number[];
+  perTierCount: number;
+  opponents: PlayerInput[];
+} {
+  const opponents: PlayerInput[] = [];
+  for (const scale of STRESS_TEST_TIERS) {
+    const full = buildQuickMetaOpponents(base, rollQuality, scale);
+    const pct = Math.round(scale * 100);
+    for (const i of CORE_ARCHETYPE_INDICES) {
+      opponents.push({
+        ...full[i],
+        name: `${full[i].name} ${pct}%`,
+      });
+    }
+  }
+  return {
+    tiers: STRESS_TEST_TIERS,
+    perTierCount: CORE_ARCHETYPE_INDICES.length,
+    opponents,
+  };
+}
+
+export function summarizeStressTest(
+  perOpponent: readonly number[],
+  perTierCount: number = CORE_ARCHETYPE_INDICES.length
+): {
+  tiers: Array<{ scalePct: number; winRate: number }>;
+  maxBeatenScalePct: number;
+} {
+  const tiers: Array<{ scalePct: number; winRate: number }> = [];
+  for (let t = 0; t < STRESS_TEST_TIERS.length; t++) {
+    const slice = perOpponent.slice(t * perTierCount, (t + 1) * perTierCount);
+    const winRate =
+      slice.length > 0 ? slice.reduce((a, b) => a + b, 0) / slice.length : 0;
+    tiers.push({
+      scalePct: Math.round(STRESS_TEST_TIERS[t] * 100),
+      winRate,
+    });
+  }
+
+  let maxBeatenScalePct = 0;
+  if (tiers.length > 0) {
+    if (tiers[0].winRate < 50) {
+      maxBeatenScalePct = Math.max(0, Math.round(tiers[0].scalePct * (tiers[0].winRate / 50)));
+    } else {
+      maxBeatenScalePct = tiers[0].scalePct;
+      for (let i = 1; i < tiers.length; i++) {
+        const prev = tiers[i - 1];
+        const curr = tiers[i];
+        if (curr.winRate >= 50) {
+          maxBeatenScalePct = curr.scalePct;
+        } else {
+          const drop = prev.winRate - curr.winRate;
+          const ratio = drop > 1e-6 ? (prev.winRate - 50) / drop : 0;
+          maxBeatenScalePct = Math.round(prev.scalePct + (curr.scalePct - prev.scalePct) * ratio);
+          break;
+        }
+      }
+    }
+  }
+
+  return { tiers, maxBeatenScalePct };
 }
 
 export function mutateAllocation(

@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Cpu, SlidersHorizontal } from 'lucide-react';
 import type { GlobalCombatSettings, PlayerInput } from '../engine';
 import { getPoolConcurrency } from '../workers/workerPool';
+import { DeepFinderPanel } from './optimizer/DeepFinderPanel';
 import { Optimizer1v1Panel } from './optimizer/Optimizer1v1Panel';
 import { PolyBenchPanel } from './optimizer/PolyBenchPanel';
 
-type SubTab = '1v1' | 'poly';
+type SubTab = 'deep' | '1v1' | 'poly';
 
 export interface OptimizerTabProps {
   p1: PlayerInput;
@@ -13,6 +14,7 @@ export interface OptimizerTabProps {
   settings: GlobalCombatSettings;
   onApplyToP1: (player: PlayerInput, label: string) => void;
   onApplyToP2: (player: PlayerInput, label: string) => void;
+  autoStartDeepTrigger?: number;
 }
 
 export function OptimizerTab({
@@ -21,8 +23,9 @@ export function OptimizerTab({
   settings,
   onApplyToP1,
   onApplyToP2,
+  autoStartDeepTrigger,
 }: OptimizerTabProps) {
-  const [subTab, setSubTab] = useState<SubTab>('1v1');
+  const [subTab, setSubTab] = useState<SubTab>('deep');
   const concurrency = getPoolConcurrency();
   const [totalSlots, setTotalSlots] = useState(24);
   const [maxPerStat, setMaxPerStat] = useState(12);
@@ -37,17 +40,28 @@ export function OptimizerTab({
           </div>
           <div>
             <h2 className="text-sm font-black uppercase tracking-widest text-white">
-              Optimiseur Multi-Cœur & Poly-Bench
+              Trouver les meilleurs builds
             </h2>
             <p className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
               <Cpu className="w-3.5 h-3.5 text-emerald-400" />
-              Pool Web Workers actif : <strong className="text-emerald-300">{concurrency} thread(s)</strong> •
-              Cooldowns symétriques • Cache LRU
+              Calcul rapide sur <strong className="text-emerald-300">{concurrency} cœurs</strong> •
+              Classement Top 10 en direct
             </p>
           </div>
         </div>
 
-        <div className="flex bg-slate-950 rounded-xl p-1 border border-slate-800 gap-1">
+        <div className="flex flex-wrap bg-slate-950 rounded-xl p-1 border border-slate-800 gap-1">
+          <button
+            type="button"
+            onClick={() => setSubTab('deep')}
+            className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition cursor-pointer ${
+              subTab === 'deep'
+                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Analyse Deep (Top 10)
+          </button>
           <button
             type="button"
             onClick={() => setSubTab('1v1')}
@@ -55,7 +69,7 @@ export function OptimizerTab({
               subTab === '1v1' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
             }`}
           >
-            Optimiseur 1v1
+            1v1 Expert
           </button>
           <button
             type="button"
@@ -64,12 +78,27 @@ export function OptimizerTab({
               subTab === 'poly' ? 'bg-fuchsia-600 text-white' : 'text-slate-400 hover:text-white'
             }`}
           >
-            Poly-Bench & Gauntlet
+            Gauntlet personnalisé
           </button>
         </div>
       </div>
 
-      {subTab === '1v1' ? (
+      {subTab === 'deep' && (
+        <DeepFinderPanel
+          p1={p1}
+          p2={p2}
+          settings={settings}
+          concurrency={concurrency}
+          totalSlots={totalSlots}
+          maxPerStat={maxPerStat}
+          optimizeFairy={optimizeFairy}
+          setOptimizeFairy={setOptimizeFairy}
+          onApplyToP1={onApplyToP1}
+          autoStartTrigger={autoStartDeepTrigger}
+        />
+      )}
+
+      {subTab === '1v1' && (
         <Optimizer1v1Panel
           p1={p1}
           p2={p2}
@@ -83,7 +112,9 @@ export function OptimizerTab({
           setOptimizeFairy={setOptimizeFairy}
           onApplyToP1={onApplyToP1}
         />
-      ) : (
+      )}
+
+      {subTab === 'poly' && (
         <PolyBenchPanel
           p1={p1}
           p2={p2}

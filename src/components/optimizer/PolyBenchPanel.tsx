@@ -510,7 +510,9 @@ export function PolyBenchPanel({
                               {entry.winRate.toFixed(0)}%
                             </div>
                             <div className="text-[9px] text-pink-300 truncate">
-                              {FAIRY_PRESETS[entry.fairyId]?.name ?? entry.fairyId}
+                              {entry.fairyId === 'custom' && p1.customFairy
+                                ? p1.customFairy.name
+                                : FAIRY_PRESETS[entry.fairyId]?.name ?? entry.fairyId}
                             </div>
                           </>
                         ) : (
@@ -541,7 +543,9 @@ export function PolyBenchPanel({
               </h3>
               {card.best && (
                 <span className="text-[10px] font-bold text-pink-300 bg-pink-500/15 px-2 py-0.5 rounded border border-pink-500/30">
-                  {FAIRY_PRESETS[card.best.fairyId]?.name ?? card.best.fairyId}
+                  {card.best.fairyId === 'custom' && p1.customFairy
+                    ? p1.customFairy.name
+                    : FAIRY_PRESETS[card.best.fairyId]?.name ?? card.best.fairyId}
                 </span>
               )}
             </div>

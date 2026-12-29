@@ -129,6 +129,68 @@ export const BUILT_IN_PRESETS: readonly FighterPreset[] = [
     },
   },
   {
+    id: 'builtin-sort-mythic',
+    name: 'Build Sort — Mythic (Burst / CDR)',
+    tag: 'SORT',
+    builtIn: true,
+    updatedAt: '2026-12-29',
+    player: {
+      ...createDefaultPlayerInput('dist'),
+      name: 'Sort Mythic',
+      baseDmg: 2_000_000,
+      hpBase: 30_000_000,
+      damageMultiPct: 90, // 6 jets
+      skillDmgPct: 360, // 12 jets
+      skillCdrPct: 42, // 6 jets
+      hpPct: 0,
+      critChancePct: 0,
+      critDmgPct: 0,
+      blockPct: 0,
+      lifeStealPct: 0,
+      doubleChancePct: 0,
+      attackSpeedPct: 0,
+      regenPct: 0,
+      ascensionLevel: 2,
+      fairyId: 'mira',
+      skills: [
+        { id: 'highermorale', level: 80 },
+        { id: 'drone', level: 80 },
+        { id: 'straferun', level: 80 },
+      ],
+    },
+  },
+  {
+    id: 'builtin-sort-eternal',
+    name: 'Build Sort — Eternal (600T)',
+    tag: 'SORT',
+    builtIn: true,
+    updatedAt: '2026-12-29',
+    player: {
+      ...createDefaultPlayerInput('dist'),
+      name: 'Sort Eternal 600T',
+      baseDmg: 6e14, // 600T
+      hpBase: 9e15, // 9Qa
+      damageMultiPct: 90, // 6 jets
+      skillDmgPct: 360, // 12 jets
+      skillCdrPct: 42, // 6 jets
+      hpPct: 0,
+      critChancePct: 0,
+      critDmgPct: 0,
+      blockPct: 0,
+      lifeStealPct: 0,
+      doubleChancePct: 0,
+      attackSpeedPct: 0,
+      regenPct: 0,
+      ascensionLevel: 3,
+      fairyId: 'mira',
+      skills: [
+        { id: 'deathstar', level: 100 },
+        { id: 'giantforge', level: 100 },
+        { id: 'infiniterenewal', level: 100 },
+      ],
+    },
+  },
+  {
     id: 'builtin-endgame-eternal',
     name: 'Endgame Eternal (600T)',
     tag: 'DIST',
@@ -258,6 +320,7 @@ export function sanitizePlayerInput(
     weaponId: typeof obj.weaponId === 'string' ? obj.weaponId : null,
     baseDmg: numOr(obj.baseDmg, def.baseDmg, 0, 1e24),
     hpBase: numOr(obj.hpBase, def.hpBase, 1, 1e24),
+    hpIncludesPct: typeof obj.hpIncludesPct === 'boolean' ? obj.hpIncludesPct : undefined,
     damageMultiPct: numOr(obj.damageMultiPct, 0, 0, 10_000),
     meleeDmgPct: numOr(obj.meleeDmgPct, 0, 0, 10_000),
     rangedDmgPct: numOr(obj.rangedDmgPct, 0, 0, 10_000),

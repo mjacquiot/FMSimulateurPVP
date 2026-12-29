@@ -124,8 +124,8 @@ export function Optimizer1v1Panel({
         const waveSims = isPolish ? Math.max(1000, simsPerBuild * 2) : simsPerBuild;
         setPhase(
           isPolish
-            ? `Polissage Top ${bestList.length} (${waveSims} sims/build)`
-            : `Exploration multi-cœur (${waveSims} sims/build)`
+            ? `Affinage Top ${bestList.length} (${waveSims} combats/build)`
+            : `Exploration multi-cœur (${waveSims} combats/build)`
         );
 
         const rng = createSeededRngForWave((Date.now() + waveIdx * 9973) >>> 0);
@@ -279,12 +279,12 @@ export function Optimizer1v1Panel({
     <div className="space-y-4">
       <div className="bg-slate-900/75 border border-slate-800 rounded-3xl p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-          <SmallNum label="Slots totaux" value={totalSlots} min={4} max={24} onChange={setTotalSlots} />
+          <SmallNum label="Nombre de jets" value={totalSlots} min={4} max={24} onChange={setTotalSlots} />
           <SmallNum label="Max / stat" value={maxPerStat} min={1} max={24} onChange={setMaxPerStat} />
           <SmallNum label="Qualité jets %" value={rollQualityPct} min={20} max={100} onChange={setRollQualityPct} />
           <label className="flex flex-col gap-1">
             <span className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-              Sims / build
+              Combats par build
             </span>
             <select
               value={simsPerBuild}
@@ -355,7 +355,7 @@ export function Optimizer1v1Panel({
               Débit : <strong className="text-emerald-400">{rate.toFixed(0)} b/s</strong>
             </span>
             <span>
-              Cache LRU : <strong className="text-amber-300">{cacheHit.toFixed(1)}%</strong>
+              Cache : <strong className="text-amber-300">{cacheHit.toFixed(1)}%</strong>
             </span>
           </div>
         </div>
@@ -385,7 +385,7 @@ export function Optimizer1v1Panel({
                       {b.winRate.toFixed(1)}%
                     </span>
                     <span className="text-[10px] font-mono text-slate-400">
-                      ±{b.ci95.toFixed(1)}% ({b.sims} sims)
+                      ±{b.ci95.toFixed(1)}% ({b.sims} combats)
                     </span>
                     <span className="px-2 py-0.5 rounded text-[9px] font-black uppercase bg-slate-800 text-slate-300">
                       {b.style}

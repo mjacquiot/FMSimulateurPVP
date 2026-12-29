@@ -1,8 +1,8 @@
 # Feuille de Route (`ROADMAP.md`)
 
-> **Statut global** : **5 / 5 paliers terminés (`V5.5.0`)** • `41/41` tests Vitest (`6` suites) • Build prod sans warning (`index` `108.37 kB`) • Audit indépendant : **`90 / 100`** • Git initialisé.
+> **Statut global** : **5 / 5 paliers terminés (`V5.6.0`)** • `48/48` tests Vitest (`6` suites) • Build prod sans warning (`index` `116.72 kB`) • Audit indépendant `V5.5.0` : **`90 / 100`** • GitHub `main` synchronisé (`mjacquiot/FMSimulateurPVP`).
 
-Transition structurée de **Forge Master Simulateur de Combat V4.0** vers **V5.5.0**.
+Transition structurée de **Forge Master Simulateur de Combat V4.0** vers **V5.6.0**.
 
 ---
 
@@ -28,7 +28,7 @@ Transition structurée de **Forge Master Simulateur de Combat V4.0** vers **V5.5
   - [x] Blocage à 100 % indépendant par coup sur un double coup ; double coup capé à 100 %.
   - [x] Fées Niv. 20 (Mira, Tira, Lora + modèle extensible « Custom ») sur les 24 slots par paliers entiers (`Math.floor`).
   - [x] Calculateur théorique corrigé (sans auto-blocage sur le DPS, avec `damageMultiPct`, `GeneralCompounding` et unités jusqu'à `T / Qa / Qi`).
-- [x] Suite de tests unitaires **Vitest** (`15/15` au Palier 1 → **`41/41`** sur `6` suites en `V5.5.0`, 10 000 combats DES en ~`58 ms`).
+- [x] Suite de tests unitaires **Vitest** (`15/15` au Palier 1 → **`48/48`** sur `6` suites en `V5.6.0`, 10 000 combats DES en ~`58 ms`).
 
 ---
 
@@ -72,3 +72,12 @@ Transition structurée de **Forge Master Simulateur de Combat V4.0** vers **V5.5
   - [x] Passifs de compétences (`SkillPassiveLibrary`).
   - [x] Arbres Tech Joueur & Guilde (`TechNodesLibrary`, `GuildTechTreeUpgradeLibrary`, incl. `ClanWarDamage`, `ClanWarHealth`, `PlayerMoveSpeed`, `PlayerAttackRange`).
 - [x] Onglet **Explorateur `V2/`** (recherche et consultation des armes, compétences, passifs, ligues d'arène `0–7`, coûts fées N2–20).
+
+---
+
+## Refonte UX & Analyse Deep (`V5.6.0`) ✅
+- [x] **Mode Simple / Expert** (défaut : Simple, persisté dans `localStorage`), cartes J1/J2 placées en haut de *Duel & Arène*, résultats compacts avant la première simulation, `GlobalSettingsPanel` en bas.
+- [x] **Support Build Sort (Compétences)** : 2 nouveaux presets intégrés (*Build Sort — Mythic*, *Build Sort — Eternal 600T*), orientations `'sort'` / `'crit'` / `'tank'` / `'auto'` dans `generateRandomAllocation`, et recherche optionnelle des 3 meilleurs sorts (`pickRandomSkillTrio`).
+- [x] **Analyse Deep (Top 10)** : `DeepFinderPanel` en 3 étapes guidées, bouton proéminent en 1 clic depuis *Duel & Arène*, évaluation multi-cœur (8 archétypes méta via `poly_batch` ou 1v1 via `opt_1v1_batch`), Top 10 avec badge d'écart %, jets en français lisible et application 1 clic sur J1.
+- [x] **Nettoyage du jargon** : suppression des termes techniques en Mode Simple (`Layer None`, `Compounding`, `Windup/Recovery`, `IC 95%`, `Sims / build`, `Cache LRU`) + info-bulles pédagogiques.
+- [x] **Correctifs mineurs post-audit** : imports strictement en tête de `src/App.tsx`, nom réel de `customFairy` dans `PolyBenchPanel.tsx`, texte flottant `skill_dot` distinct (`text-purple-300`) de `BLOQUÉ` dans `ArenaViewer.tsx`.
