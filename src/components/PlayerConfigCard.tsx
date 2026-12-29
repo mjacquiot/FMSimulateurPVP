@@ -69,6 +69,7 @@ const ALL_SKILLS: SkillDef[] = Object.values(SKILLS_DB).sort(
 
 export interface PlayerConfigCardProps {
   side: 'p1' | 'p2';
+  simpleMode?: boolean;
   player: PlayerInput;
   resolved: ResolvedFighter;
   theoretics: TheoreticalStats;
@@ -82,6 +83,7 @@ export interface PlayerConfigCardProps {
 
 export function PlayerConfigCard({
   side,
+  simpleMode = false,
   player,
   resolved,
   theoretics,
@@ -281,42 +283,44 @@ export function PlayerConfigCard({
         </div>
       </div>
 
-      {/* Quick preset loader + Weapon selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div className="flex flex-col gap-1">
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-            Arme ({player.rangeType === 'dist' ? 'Distance' : 'Mêlée'}) — {WEAPONS.filter((w) => w.isRanged === (player.rangeType === 'dist')).length} modèles
-          </label>
-          <select
-            value={player.weaponId ?? ''}
-            onChange={(e) => patch('weaponId', e.target.value || null)}
-            className="bg-slate-950/80 border border-slate-700/80 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none cursor-pointer"
-          >
-            <option value="">
-              Profil moyen {player.rangeType === 'dist' ? 'DIST' : 'CAC'} (V2)
-            </option>
-            {filteredWeaponsByAge.map(([ageIdx, list]) => {
-              const age = AGES[ageIdx];
-              return (
-                <optgroup
-                  key={ageIdx}
-                  label={`Âge ${ageIdx} — ${age?.label ?? 'Inconnu'}`}
-                >
-                  {list.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {age?.label ?? `Age ${w.age}`} #{w.idx} — W:{w.windupTime.toFixed(2)}s
-                      {w.isRanged && w.projectileSpeed ? ` • Proj ${w.projectileSpeed}m/s` : ''}
-                    </option>
-                  ))}
-                </optgroup>
-              );
-            })}
-          </select>
-        </div>
+      {/* Quick preset loader + optional Weapon selector */}
+      <div className={`grid grid-cols-1 ${simpleMode ? '' : 'sm:grid-cols-2'} gap-2.5`}>
+        {!simpleMode && (
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+              Arme ({player.rangeType === 'dist' ? 'Distance' : 'Mêlée'}) — {WEAPONS.filter((w) => w.isRanged === (player.rangeType === 'dist')).length} modèles
+            </label>
+            <select
+              value={player.weaponId ?? ''}
+              onChange={(e) => patch('weaponId', e.target.value || null)}
+              className="bg-slate-950/80 border border-slate-700/80 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none cursor-pointer"
+            >
+              <option value="">
+                Profil moyen {player.rangeType === 'dist' ? 'DIST' : 'CAC'} (V2)
+              </option>
+              {filteredWeaponsByAge.map(([ageIdx, list]) => {
+                const age = AGES[ageIdx];
+                return (
+                  <optgroup
+                    key={ageIdx}
+                    label={`Âge ${ageIdx} — ${age?.label ?? 'Inconnu'}`}
+                  >
+                    {list.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {age?.label ?? `Age ${w.age}`} #{w.idx} — W:{w.windupTime.toFixed(2)}s
+                        {w.isRanged && w.projectileSpeed ? ` • Proj ${w.projectileSpeed}m/s` : ''}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
+            </select>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1">
           <label className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-            Charger un preset rapide
+            Charger un build préconfiguré
           </label>
           <select
             value=""
@@ -337,35 +341,37 @@ export function PlayerConfigCard({
             <option value="">Sélectionner un preset...</option>
             {presets.map((p) => (
               <option key={p.id} value={p.id}>
-                [{p.player.rangeType.toUpperCase()}] {p.name}
+                [{p.tag ?? p.player.rangeType.toUpperCase()}] {p.name}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      {/* Weapon technical pills */}
-      <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
-        <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300">
-          Windup <strong className="text-white">{(selectedWeapon?.windupTime ?? resolved.windup * resolved.attackSpeedMult).toFixed(3)}s</strong>
-        </span>
-        <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300">
-          Recovery <strong className="text-white">{(selectedWeapon?.recoveryTime ?? resolved.recovery * resolved.attackSpeedMult).toFixed(3)}s</strong>
-        </span>
-        <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300">
-          Portée <strong className="text-cyan-300">{resolved.range.toFixed(1)}m</strong>
-        </span>
-        {player.rangeType === 'dist' && (
+      {/* Weapon technical pills (Expert mode only) */}
+      {!simpleMode && (
+        <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
           <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300">
-            Projectile{' '}
-            <strong className="text-amber-300">
-              {Number.isFinite(resolved.projectileSpeed)
-                ? `${resolved.projectileSpeed.toFixed(0)} m/s`
-                : 'Instantané'}
-            </strong>
+            Windup <strong className="text-white">{(selectedWeapon?.windupTime ?? resolved.windup * resolved.attackSpeedMult).toFixed(3)}s</strong>
           </span>
-        )}
-      </div>
+          <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300">
+            Recovery <strong className="text-white">{(selectedWeapon?.recoveryTime ?? resolved.recovery * resolved.attackSpeedMult).toFixed(3)}s</strong>
+          </span>
+          <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300">
+            Portée <strong className="text-cyan-300">{resolved.range.toFixed(1)}m</strong>
+          </span>
+          {player.rangeType === 'dist' && (
+            <span className="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-slate-300">
+              Projectile{' '}
+              <strong className="text-amber-300">
+                {Number.isFinite(resolved.projectileSpeed)
+                  ? `${resolved.projectileSpeed.toFixed(0)} m/s`
+                  : 'Instantané'}
+              </strong>
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Substats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -422,7 +428,7 @@ export function PlayerConfigCard({
           <div className="grid grid-cols-2 gap-2">
             <StatInput
               label="% Dégât Tot."
-              hint="Layer None"
+              hint={simpleMode ? undefined : 'Layer None'}
               value={player.damageMultiPct}
               onChange={(v) => patch('damageMultiPct', v)}
               bonus={activeFairyTarget === 'damageMultiPct' ? resolved.fairyBonus.bonusPct : undefined}
@@ -430,7 +436,7 @@ export function PlayerConfigCard({
             {player.rangeType === 'cac' ? (
               <StatInput
                 label="% Dégât CAC"
-                hint="Compounding"
+                hint={simpleMode ? undefined : 'Compounding'}
                 value={player.meleeDmgPct}
                 onChange={(v) => patch('meleeDmgPct', v)}
                 bonus={activeFairyTarget === 'meleeDmgPct' ? resolved.fairyBonus.bonusPct : undefined}
@@ -438,7 +444,7 @@ export function PlayerConfigCard({
             ) : (
               <StatInput
                 label="% Dégât DIST"
-                hint="Compounding"
+                hint={simpleMode ? undefined : 'Compounding'}
                 value={player.rangedDmgPct}
                 onChange={(v) => patch('rangedDmgPct', v)}
                 bonus={activeFairyTarget === 'rangedDmgPct' ? resolved.fairyBonus.bonusPct : undefined}
@@ -452,10 +458,28 @@ export function PlayerConfigCard({
             Santé
           </div>
           <PowerInput
-            label="Base PV (avant ×5)"
+            label={
+              player.hpIncludesPct
+                ? 'PV affichés en jeu (avant ×5)'
+                : 'Base PV brute (avant % PV et ×5)'
+            }
             value={player.hpBase}
             onChange={(v) => patch('hpBase', v)}
           />
+          <label
+            className="flex items-center gap-2 cursor-pointer select-none"
+            title="Cochez si vous copiez les PV directement depuis votre fiche en jeu (le bonus % PV y est déjà inclus). Évite de compter le % PV deux fois."
+          >
+            <input
+              type="checkbox"
+              checked={Boolean(player.hpIncludesPct)}
+              onChange={(e) => patch('hpIncludesPct', e.target.checked)}
+              className="accent-emerald-500 w-3.5 h-3.5 shrink-0"
+            />
+            <span className="text-[10px] font-semibold text-emerald-200/90 leading-tight">
+              PV déjà boostés par % PV (fiche en jeu)
+            </span>
+          </label>
           <div className="grid grid-cols-2 gap-2">
             <StatInput
               label="% PV"
@@ -645,18 +669,20 @@ export function PlayerConfigCard({
             Compétences (3 slots libres • L1–100)
           </span>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <select
-              value={maxUnlockedTier}
-              onChange={(e) => setMaxUnlockedTier(Number(e.target.value))}
-              title="Filtrer la rareté maximale affichée dans les listes"
-              className="bg-slate-950 border border-slate-700 rounded-md px-2 py-1 text-[10px] font-bold text-slate-300 outline-none cursor-pointer"
-            >
-              {RARITIES.map((r) => (
-                <option key={r.key} value={r.index + 1}>
-                  Max : {r.label}
-                </option>
-              ))}
-            </select>
+            {!simpleMode && (
+              <select
+                value={maxUnlockedTier}
+                onChange={(e) => setMaxUnlockedTier(Number(e.target.value))}
+                title="Filtrer la rareté maximale affichée dans les listes"
+                className="bg-slate-950 border border-slate-700 rounded-md px-2 py-1 text-[10px] font-bold text-slate-300 outline-none cursor-pointer"
+              >
+                {RARITIES.map((r) => (
+                  <option key={r.key} value={r.index + 1}>
+                    Max : {r.label}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
               value=""
               onChange={(e) => {
@@ -676,7 +702,7 @@ export function PlayerConfigCard({
         </div>
 
         {/* Ascension, skill dmg, skill tech, skill cdr, bulk level */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <div className={`grid grid-cols-2 ${simpleMode ? 'sm:grid-cols-3' : 'sm:grid-cols-5'} gap-2`}>
           <label className="flex flex-col gap-1">
             <span className="text-[9px] font-black uppercase tracking-wider text-purple-300">
               Ascension
@@ -701,42 +727,46 @@ export function PlayerConfigCard({
             onChange={(v) => patch('skillDmgPct', v)}
             bonus={activeFairyTarget === 'skillDmgPct' ? resolved.fairyBonus.bonusPct : undefined}
           />
-          <StatInput
-            label="Tech Comp. %"
-            hint="Couche Tech"
-            value={player.skillDmgTechPct ?? 0}
-            onChange={(v) => patch('skillDmgTechPct', v)}
-          />
+          {!simpleMode && (
+            <StatInput
+              label="Tech Comp. %"
+              hint="Couche Tech"
+              value={player.skillDmgTechPct ?? 0}
+              onChange={(v) => patch('skillDmgTechPct', v)}
+            />
+          )}
           <StatInput
             label="Réduc. CD %"
-            hint="7%/slot max"
+            hint={simpleMode ? undefined : '7%/slot max'}
             value={player.skillCdrPct}
             onChange={(v) => patch('skillCdrPct', v)}
             bonus={activeFairyTarget === 'skillCdrPct' ? resolved.fairyBonus.bonusPct : undefined}
           />
-          <label className="flex flex-col gap-1">
-            <span className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-              Niv. global
-            </span>
-            <div className="flex gap-1">
-              <input
-                type="number"
-                min={1}
-                max={100}
-                value={bulkLevel}
-                onChange={(e) => setBulkLevel(Number.parseInt(e.target.value, 10) || 1)}
-                className="w-full min-w-0 bg-slate-950/80 border border-slate-700/80 rounded-lg px-2 py-1 text-xs font-mono font-bold text-white outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => applyBulkLevel(bulkLevel)}
-                className="px-2 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 text-[10px] font-black text-purple-200 transition cursor-pointer"
-                title="Appliquer ce niveau aux 3 slots"
-              >
-                OK
-              </button>
-            </div>
-          </label>
+          {!simpleMode && (
+            <label className="flex flex-col gap-1">
+              <span className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+                Niv. global
+              </span>
+              <div className="flex gap-1">
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={bulkLevel}
+                  onChange={(e) => setBulkLevel(Number.parseInt(e.target.value, 10) || 1)}
+                  className="w-full min-w-0 bg-slate-950/80 border border-slate-700/80 rounded-lg px-2 py-1 text-xs font-mono font-bold text-white outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => applyBulkLevel(bulkLevel)}
+                  className="px-2 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 text-[10px] font-black text-purple-200 transition cursor-pointer"
+                  title="Appliquer ce niveau aux 3 slots"
+                >
+                  OK
+                </button>
+              </div>
+            </label>
+          )}
         </div>
 
         {/* 3 independent skill slots */}
@@ -844,24 +874,32 @@ export function PlayerConfigCard({
       </div>
 
       {/* Theoretical stats */}
-      <div>
-        <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center justify-between">
-          <span>Statistiques théoriques (hors compétences)</span>
-          <span className="font-mono text-[9px] text-slate-600">
-            vs Bloc adv. {opponentBlockPct.toFixed(1)}%
-          </span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <StatTile label="Attaque / s" value={theoretics.attacksPerSec.toFixed(3)} color="text-white" />
-          <StatTile label="Dégât Base" value={formatNumber(theoretics.baseHitDmg)} color="text-slate-200" />
-          <StatTile label="Dégât CC" value={formatNumber(theoretics.critHitDmg)} color="text-amber-300" />
-          <StatTile label="Dégât / Cycle" value={formatNumber(theoretics.avgDmgPerCycle)} color="text-orange-300" />
-          <StatTile label="DPS Brut" value={formatNumber(theoRaw)} color="text-rose-300" />
-          <StatTile label="DPS vs Adv." value={formatNumber(theoretics.dpsTotal)} color="text-rose-400" />
+      {simpleMode ? (
+        <div className="grid grid-cols-3 gap-2">
+          <StatTile label="DPS effectif" value={formatNumber(theoretics.dpsTotal)} color="text-rose-400" />
           <StatTile label="Survie / s" value={formatNumber(theoretics.sustainPerSec)} color="text-emerald-400" />
-          <StatTile label="PV Total (×5)" value={formatNumber(resolved.maxHp)} color="text-cyan-300" />
+          <StatTile label="PV en combat" value={formatNumber(resolved.maxHp)} color="text-cyan-300" />
         </div>
-      </div>
+      ) : (
+        <div>
+          <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center justify-between">
+            <span>Statistiques théoriques (hors compétences)</span>
+            <span className="font-mono text-[9px] text-slate-600">
+              vs Bloc adv. {opponentBlockPct.toFixed(1)}%
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <StatTile label="Attaque / s" value={theoretics.attacksPerSec.toFixed(3)} color="text-white" />
+            <StatTile label="Dégât Base" value={formatNumber(theoretics.baseHitDmg)} color="text-slate-200" />
+            <StatTile label="Dégât CC" value={formatNumber(theoretics.critHitDmg)} color="text-amber-300" />
+            <StatTile label="Dégât / Cycle" value={formatNumber(theoretics.avgDmgPerCycle)} color="text-orange-300" />
+            <StatTile label="DPS Brut" value={formatNumber(theoRaw)} color="text-rose-300" />
+            <StatTile label="DPS vs Adv." value={formatNumber(theoretics.dpsTotal)} color="text-rose-400" />
+            <StatTile label="Survie / s" value={formatNumber(theoretics.sustainPerSec)} color="text-emerald-400" />
+            <StatTile label="PV Total (×5)" value={formatNumber(resolved.maxHp)} color="text-cyan-300" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

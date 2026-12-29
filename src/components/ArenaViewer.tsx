@@ -278,7 +278,7 @@ export function ArenaViewer({
             key: `dot-${i}`,
             actor: targetSide,
             text: `-${formatNumber(ev.amount ?? 0)}`,
-            color: 'text-cyan-300',
+            color: 'text-purple-300',
             age,
           });
         } else if (ev.kind === 'attack_block' || ev.kind === 'skill_blocked') {

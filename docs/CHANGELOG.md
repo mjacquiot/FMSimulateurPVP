@@ -2,6 +2,30 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [5.6.0] — `2026-12-29` (Refonte UX, Build Sort & Analyse Deep Top 10)
+
+### Ajouté
+- **Analyse Deep (Top 10)** (`src/components/optimizer/DeepFinderPanel.tsx`) : nouveau sous-onglet par défaut dans *Meilleurs Builds (Deep)* en 3 étapes simples (objectif Général vs 8 archétypes méta / 1v1 vs J2, préférences `auto/sort/crit/tank`, style, profondeur `200/500/1000` combats/build, recherche fée et sorts optionnelle). Affiche `#1 — Meilleur build actuel` et `#2..#10` avec badge d'écart %, jets en français lisible et application 1 clic sur J1.
+- **Accès direct en 1 clic** : bouton proéminent **« Trouver les meilleurs builds (Deep) »** dans la barre d'action de *Duel & Arène* qui bascule et démarre automatiquement la recherche Top 10 (`autoStartDeepTrigger`).
+- **Support Build Sort (Compétences)** : ajout de 2 presets intégrés dans `src/utils/presets.ts` (*Build Sort — Mythic (Burst / CDR)* et *Build Sort — Eternal (600T)*), ainsi que les helpers `OptimizerFocus` (`'auto' | 'sort' | 'crit' | 'tank'`), `pickRandomSkillTrio()` et `buildQuickMetaOpponents()` dans `src/engine/optimizer.ts`.
+- **Mode Simple / Expert** (`src/App.tsx`, `src/components/PlayerConfigCard.tsx`) : mode Simple activé par défaut (persisté via `forge_master_v5_simple_mode`), cartes J1/J2 placées en haut, bloc compact avant la première simulation, `GlobalSettingsPanel` déplacé en bas, 3 tuiles de synthèse claires (`DPS effectif`, `Survie / s`, `PV en combat`) en Mode Simple.
+
+### Amélioré & Corrigé
+- **Suppression du jargon technique** : `Moy. Batch` → `Moyenne`, `IC 95%` → `marge ±X%` avec info-bulle (`DpsBreakdownChart.tsx`), `Sims / build` → `Combats par build`, `Cache LRU` → `Cache`, `Slots totaux` → `Nombre de jets` (`Optimizer1v1Panel.tsx`), masquage en Mode Simple des mentions `Layer None`, `Compounding`, `Windup/Recovery/Portée`, `Tech Comp. %`, `Niv. global` et `Max rareté`.
+- **Correctifs mineurs post-audit Cycle 1** : imports strictement regroupés en haut de `src/App.tsx`, affichage du nom réel `p1.customFairy.name` dans `PolyBenchPanel.tsx`, et couleur `skill_dot` flottante (`text-purple-300`) différenciée de `BLOQUÉ` (`text-cyan-300`) dans `ArenaViewer.tsx`.
+- **Tests & Build** : **`48/48` tests Vitest** (`6` suites en `1,13s`), `tsc --noEmit && vite build` sans erreur ni warning (`index` `116.72 kB` / gzip `31.79 kB`, `OptimizerTab` `46.46 kB`).
+
+### Correctifs retours terrain (V5.6.0)
+- **Option `PV déjà boostés par % PV (fiche en jeu)`** (`hpIncludesPct`) ajoutée à `PlayerInput`, `resolveFighter()`, `applyRollsToPlayer()`, `sanitizePlayerInput()` et `PlayerConfigCard.tsx` (évite de compter `% PV` deux fois lors de la saisie depuis la fiche en jeu ; `buildToPlayerInput` force `hpIncludesPct: false`).
+- **Résultat immédiat de simulation** : bannière compacte affichée directement sous la barre d'action dès qu'un batch est lancé, avec taux de victoire, marge, barre de progression et bouton `Voir les détails ↓` (scroll fluide).
+- **Équité de l'Analyse Deep** : `buildQuickMetaOpponents()` passé à `rollQuality = 1.0` par défaut, conservation systématique des 3 sorts équipés de J1 (retrait de la case « Chercher les meilleurs sorts »).
+- **Analyse Deep multi-paliers (`100%` + `125%` + `150%`) & Stress-Test (`100% → 200%`)** :
+  - `buildMultiTierMetaOpponents()` et `scoreMultiTierPerOpponent()` évaluent simultanément **16 adversaires** (`8` à `100%`, `4` à `125%`, `4` à `150%`) avec score global pondéré (`35%` moy. 100% + `10%` min 100% + `30%` moy. 125% + `25%` moy. 150%).
+  - Tri instantané du Top 10 (pool interne de 30 builds, sans recalcul) : **Score global (tout inclus)** / **Puissance égale (100%)** / **Contre très forts (150%)**.
+  - Bouton **« Tester jusqu'à 200% »** sur chaque carte du Top 10 (`buildStressTestOpponents()`, `summarizeStressTest()` : 6 paliers de `100%` à `200%` + badge `Gagne jusqu'à ~XXX%`).
+
+---
+
 ## [5.5.0] — `2026-12-29` (Correctifs Audit Indépendant V5.4.0)
 
 ### Corrigé (P0 — Précision moteur & `V2/`)

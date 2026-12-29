@@ -1,7 +1,7 @@
 # État du Projet (`STATUS.md`)
 
 > **Dernière mise à jour** : `2026-12-29`
-> **Phase actuelle** : **V5.5.0** (Paliers 0 → 5 + correctifs d'audit P0/P1/P2 appliqués, dépôt Git initialisé, `41/41` tests Vitest sur `6` suites, build sans warning). **Audit indépendant (Cycle 1/5) : `90 / 100`** ([AUDIT_V5.md](AUDIT_V5.md)). V4.0 archivée intacte dans `legacy/`.
+> **Phase actuelle** : **V5.6.0** (Paliers 0 → 5 + correctifs d'audit + refonte UX **Mode Simple / Expert**, **Build Sort** et **Analyse Deep multi-paliers Top 10** en 1 clic, correctifs retours terrain `hpIncludesPct` / bannière résultat / Deep Finder `100% + 125% + 150%` + Stress-Test `→ 200%`, `48/48` tests Vitest sur `6` suites, build sans warning `index` `116.72 kB`). **Audit indépendant `V5.5.0` : `90 / 100`** ([AUDIT_V5.md](AUDIT_V5.md)). V4.0 archivée intacte dans `legacy/`.
 
 ## 1. Avancement global par module
 
@@ -10,12 +10,12 @@
 | Documentation & cadrage (`README.md`, `docs/*.md`) | **Terminé** | Règles métier, diff `V2/` et fées validés avec Maxime |
 | Socle V5.0 (Vite + React + TS + Tailwind + Vitest) | **Terminé** (Palier 1) | Node.js LTS `v26.15.1`, build `tsc --noEmit && vite build` OK |
 | Pipeline d'extraction `V2/*.json` | **Terminé** (Paliers 1 & 5) | `scripts/generate-v2-data.mjs` → `src/data/generated/` (incl. `builderData.ts` : 296 items, 34 pets, 21 montures, 125 skins, 33 sets, 32 nœuds tech, coûts fées) |
-| Moteur de combat DES unifié + tests unitaires | **Terminé** (`V5.5.0`) | `41/41` tests Vitest OK (`6` suites incl. `workerRpc`), `initialHp1/2`, KO simultanés attaques + sorts/DoT, `skillDmgTechPct` DMG+HP, `lifestealHeal` |
+| Moteur de combat DES unifié + tests unitaires | **Terminé** (`V5.6.0`) | `48/48` tests Vitest OK (`6` suites incl. `workerRpc`, `hpIncludesPct`, multi-paliers & stress-test), `initialHp1/2`, KO simultanés attaques + sorts/DoT, `skillDmgTechPct` DMG+HP, `lifestealHeal` |
 | Compétences (27, L1–100, Ascension `1/50/2500/125000`) | **Terminé** (Palier 2) | 3 slots libres, filtre rareté, remplissage rapide, niveau 1–100 |
 | Fées saisonnières (Mira, Tira, Lora + Custom) | **Terminé** (Palier 2) | Niv. 20, 24 slots, mode Custom, aperçu temps réel |
 | Armes & Projectiles (`WeaponLibrary`, `ProjectilesLibrary`) | **Terminé** (Palier 2) | 78 armes jouables (`ages 0–12`), temps de vol animé |
-| UI Duel 1v1, Arène, Graphiques, Presets, Import V4.0 | **Terminé** (Palier 2) | SVG PV & DPS, IC 95%, journal filtrable, Explorateur `V2/` |
-| Optimiseur 1v1 & Poly-Bench / Gauntlet (Web Workers) | **Terminé** (Palier 3) | Multi-cœur, 24 jets / 12 max par stat, cache LRU, fée optimale |
+| UI Duel 1v1, Arène, Graphiques, Presets, Import V4.0 | **Terminé** (`V5.6.0`) | Mode Simple par défaut / Expert persisté, cartes J1/J2 en haut, 6 presets intégrés (incl. Build Sort Mythic & Eternal), SVG PV & DPS sans jargon, couleurs `skill_dot` distinctes |
+| Optimiseur 1v1, Analyse Deep (Top 10) & Gauntlet | **Terminé** (`V5.6.0`) | `DeepFinderPanel` en 3 étapes (Général vs 8 archétypes méta ou 1v1 vs J2), orientations `auto/sort/crit/tank`, recherche optionnelle des 3 sorts, Top 10 avec écart % et application 1 clic |
 | Tournoi 50 joueurs & Guerre de Clan 50v50 (Workers) | **Terminé** (Palier 4) | Timers 120s, reset 5–45, support CAC & DIST, export Discord & CSV |
 | Constructeur de Build complet & Explorateur `V2/` | **Terminé** (Palier 5) | Équipement 8 slots, Pets, Montures, Skins/Sets, Passifs, Tech Trees |
 

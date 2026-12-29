@@ -88,7 +88,7 @@ export function DpsBreakdownChart({
         <div className="flex items-center gap-2">
           <BarChart3 className="w-4 h-4 text-purple-400" />
           <h3 className="text-xs font-black uppercase tracking-widest text-white">
-            Winrate (IC 95%) & Répartition DPS
+            Taux de victoire & Répartition des dégâts
           </h3>
         </div>
         <div className="flex bg-slate-950 rounded-lg p-0.5 border border-slate-800">
@@ -100,7 +100,7 @@ export function DpsBreakdownChart({
               effectiveSource === 'batch' ? 'bg-slate-700 text-white' : 'text-slate-500'
             }`}
           >
-            Moy. Batch
+            Moyenne
           </button>
           <button
             type="button"
@@ -123,8 +123,11 @@ export function DpsBreakdownChart({
               <span className="text-lg font-black font-mono text-blue-400">
                 {batchResult.winRate1.toFixed(1)}%
               </span>
-              <span className="text-[10px] font-mono text-slate-400 ml-1.5">
-                ±{batchResult.ci95.toFixed(1)}% (IC 95%)
+              <span
+                title="Intervalle de confiance à 95% : plus vous simulez de combats, plus cette marge d'erreur est petite"
+                className="text-[10px] font-mono text-slate-400 ml-1.5"
+              >
+                marge ±{batchResult.ci95.toFixed(1)}%
               </span>
             </div>
             <div className="text-[10px] font-mono text-slate-400">
@@ -156,7 +159,7 @@ export function DpsBreakdownChart({
             />
             {/* 95% confidence interval overlay band */}
             <div
-              title={`IC 95% : [${ciLow.toFixed(1)}% ; ${ciHigh.toFixed(1)}%]`}
+              title={`Fourchette probable (intervalle de confiance à 95%) : [${ciLow.toFixed(1)}% ; ${ciHigh.toFixed(1)}%]`}
               style={{ left: `${ciLow}%`, width: `${Math.max(0.5, ciHigh - ciLow)}%` }}
               className="absolute top-0 bottom-0 border-x-2 border-white/90 bg-white/15 pointer-events-none"
             />

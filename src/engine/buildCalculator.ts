@@ -459,6 +459,7 @@ export function buildToPlayerInput(
     skills: config.skills.map((s) => ({ ...s })),
     baseDmg: Number(breakdown.totalBaseDmg.toFixed(2)),
     hpBase: Number(breakdown.totalBaseHp.toFixed(2)),
+    hpIncludesPct: false,
     ...breakdown.substatTotals,
     skillDmgPct: Number(breakdown.substatTotals.skillDmgPct.toFixed(2)),
     skillDmgTechPct: Number(breakdown.techSkillDamagePct.toFixed(2)),

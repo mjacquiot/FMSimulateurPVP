@@ -15,6 +15,8 @@ export interface PlayerInput {
   weaponId?: string | null;
   baseDmg: number;
   hpBase: number;
+  /** When true, hpBase already includes the player's % PV bonus (in-game character sheet). */
+  hpIncludesPct?: boolean;
   damageMultiPct: number;
   meleeDmgPct: number;
   rangedDmgPct: number;
